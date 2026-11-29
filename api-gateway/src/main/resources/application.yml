@@ -1,0 +1,26 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        # هر درخواستی که با /service-1 شروع شود، به سرویس service-1 می‌رسد
+        # lb یعنی Load Balanced: آدرس سرویس از روی Eureka پیدا می‌شود
+        # StripPrefix=1 یعنی /service-1 از اول مسیر حذف می‌شود
+        - id: service-1
+          uri: lb://service-1
+          predicates:
+            - Path=/service-1/**
+          filters:
+            - StripPrefix=1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  # با localhost ثبت شو تا بقیه سرویس‌ها به‌جای آی‌پی خارجی ماشین، به همین لوکال وصل شوند
+  instance:
+    hostname: localhost

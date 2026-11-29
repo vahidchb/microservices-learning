@@ -1,0 +1,14 @@
+server:
+  port: 8761
+
+spring:
+  application:
+    name: eureka-server
+
+eureka:
+  client:
+    # سرور رجیستری خودش را ثبت نمی‌کند و رجیستری را هم از کسی نمی‌گیرد
+    register-with-eureka: false
+    fetch-registry: false
+  instance:
+    hostname: localhost

@@ -1,0 +1,15 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: service-1
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  # با localhost ثبت شو تا گیت‌وی به‌جای آی‌پی خارجی ماشین، به همین لوکال وصل شود
+  # (در غیر این صورت گیت‌وی به آی‌پی 198.19.0.2 می‌رسد که از داخل ماشین قابل دسترس نیست)
+  instance:
+    hostname: localhost
