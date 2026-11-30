@@ -16,6 +16,13 @@ spring:
             - Path=/service-1/**
           filters:
             - StripPrefix=1
+        # سرویس ۲ هم از همین در وارد می‌شود: /service-2/received → service-2/received
+        - id: service-2
+          uri: lb://service-2
+          predicates:
+            - Path=/service-2/**
+          filters:
+            - StripPrefix=1
 
 eureka:
   client:

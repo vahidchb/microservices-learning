@@ -1,0 +1,19 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: service-2
+  # RabbitMQ روی همین ماشین، پورت پیش‌فرض 5672
+  # (اگر با داکر بالا آمده باشد: docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management)
+  rabbitmq:
+    host: localhost
+    port: 5672
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  # با localhost ثبت شو تا گیت‌وی به‌جای آی‌پی خارجی ماشین، به همین لوکال وصل شود
+  instance:
+    hostname: localhost

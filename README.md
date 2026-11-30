@@ -30,8 +30,8 @@
                     └─────────────────┘
 ```
 
-- **service-1** پیام ذخیره می‌کند + محاسبه ساده (تعداد کلمه/کاراکتر).
-- **service-2** (بعداً) پیام‌ها را از RabbitMQ می‌گیرد و پردازش می‌کند.
+- **service-1** پیام ذخیره می‌کند + محاسبه ساده (تعداد کلمه/کاراکتر) + رویداد `message.created` را به RabbitMQ می‌فرستد.
+- **service-2** پیام‌ها را از RabbitMQ می‌گیرد، ذخیره می‌کند و آمار می‌سازد (تعداد پیام، مجموع کلمه، میانگین کلمه).
 - **service-3** (بعداً) با REST از سرویس ۱ و ۲ گزارش می‌سازد.
 - پیام بین سرویس ۱ و ۲ با **RabbitMQ** (غیرهم‌زمان)، بقیه ارتباط‌ها **REST** (هم‌زمان).
 - **Vault** کلید JWT را نگه می‌دارد؛ **Saga** تراکنش توزیع‌شده را مدیریت می‌کند؛ **Kubernetes** استقرار نهایی است.
@@ -42,11 +42,16 @@
 |---|---|---|
 | eureka-server | 8761 | رجیستری سرویس‌ها |
 | api-gateway | 8080 | تنها ورودی؛ مسیریابی به سرویس‌ها |
-| service-1 | 8081 | پیام + محاسبه ساده |
+| service-1 | 8081 | پیام + محاسبه ساده + انتشار رویداد به RabbitMQ |
+| service-2 | 8082 | گرفتن رویداد از RabbitMQ + آمار |
 
 ## اجرا (به ترتیب)
 
 ```bash
+# 0. RabbitMQ — اول از همه (بدون آن POST سرویس ۱ خطا می‌دهد)
+docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+# پنل مدیریت: http://localhost:15672 (guest / guest)
+
 # 1. رجیستری
 cd eureka-server && mvn spring-boot:run
 
@@ -55,6 +60,9 @@ cd api-gateway && mvn spring-boot:run
 
 # 3. سرویس ۱
 cd service-1 && mvn spring-boot:run
+
+# 4. سرویس ۲
+cd service-2 && mvn spring-boot:run
 ```
 
 ## تست سریع
@@ -68,6 +76,12 @@ curl http://localhost:8081/messages
 
 # از طریق گیت‌وی (StripPrefix یعنی /service-1 حذف می‌شود)
 curl http://localhost:8080/service-1/messages
+
+# پیام‌های رسیده به سرویس ۲ (از طریق RabbitMQ — چند ثانیه بعد از POST)
+curl http://localhost:8080/service-2/received
+
+# آمار سرویس ۲
+curl http://localhost:8080/service-2/stats
 
 # داشبورد Eureka
 http://localhost:8761
