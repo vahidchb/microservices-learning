@@ -26,6 +26,7 @@
         <module>api-gateway</module>
         <module>service-1</module>
         <module>service-2</module>
+        <module>service-3</module>
     </modules>
 
     <dependencyManagement>
@@ -58,12 +59,31 @@
                 <!-- -parameters: نام پارامترهای متد در بایت‌کد حفظ شود تا
                      اسپرینگ بتواند @PathVariable Long id را بدون نام صریح به {id} وصل کند.
                      بدون این فلگ، GET /messages/{id} خطای 500 می‌دهد. -->
+                <!-- نسخه‌ها صریح‌اند تا بیلد آفلاین هم کار کند: بدون نسخه،
+                     میون نسخه را از maven-metadata.xml می‌خواند که بعد از
+                     پاک‌شدن کش محلی (ریبوت ماشین، ۳۰ نوامبر) دیگر نیست. -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.11.0</version>
                     <configuration>
                         <parameters>true</parameters>
                     </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-resources-plugin</artifactId>
+                    <version>3.3.1</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>2.22.2</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>3.3.0</version>
                 </plugin>
             </plugins>
         </pluginManagement>
