@@ -30,8 +30,13 @@ public class ReportService {
         double averageWords = totalMessages == 0 ? 0 : (double) totalWords / totalMessages;
 
         long processedMessages = stats == null ? 0 : stats.totalMessages();
+        // پیام‌های ناموفق را از وضعیت‌های سرویس ۱ می‌شماریم — سرویس ۲ آن‌ها را
+        // ذخیره نکرده، پس در آمار سرویس ۲ نیستند؛ فقط اینجا دیده می‌شوند.
+        long failedMessages = messages.stream()
+                .filter(m -> "FAILED".equals(m.status()))
+                .count();
         boolean inSync = totalMessages == processedMessages;
 
-        return new Report(totalMessages, totalWords, averageWords, processedMessages, inSync, messages);
+        return new Report(totalMessages, totalWords, averageWords, processedMessages, failedMessages, inSync, messages);
     }
 }

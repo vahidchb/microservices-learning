@@ -2,6 +2,7 @@ package com.vahid.microservices.service1.service;
 
 import com.vahid.microservices.service1.messaging.MessageEventPublisher;
 import com.vahid.microservices.service1.model.Message;
+import com.vahid.microservices.service1.model.MessageStatus;
 import com.vahid.microservices.service1.repository.MessageRepository;
 import org.springframework.stereotype.Service;
 
@@ -37,6 +38,18 @@ public class MessageService {
 
     public Optional<Message> getMessageById(Long id) {
         return repository.findById(id);
+    }
+
+    // سرویس ۲ گفت «پردازش شد» — وضعیت را PROCESSED کن
+    public Optional<Message> markProcessed(Long id) {
+        return repository.updateStatus(id, MessageStatus.PROCESSED);
+    }
+
+    // سرویس ۲ گفت «پردازش نشد» — این «جبران» (compensation) ساگاست:
+    // به‌جای پاک کردن پیام (که تاریخچه را از بین می‌برد)، آن را FAILED علامت می‌زنیم
+    // تا در گزارش سرویس ۳ معلوم باشد چه اتفاقی افتاده است.
+    public Optional<Message> markFailed(Long id) {
+        return repository.updateStatus(id, MessageStatus.FAILED);
     }
 
     // شمردن کلمه: متن را به فاصله‌ها تقسیم می‌کنیم

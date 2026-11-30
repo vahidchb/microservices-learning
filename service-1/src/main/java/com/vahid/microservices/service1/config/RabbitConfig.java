@@ -19,6 +19,14 @@ public class RabbitConfig {
     public static final String QUEUE_NAME = "messages.created.queue";
     public static final String ROUTING_KEY = "message.created";
 
+    // صف و کلید «پردازش شد» — سرویس ۲ بعد از پردازش موفق می‌فرستد، سرویس ۱ گوش می‌دهد
+    public static final String PROCESSED_QUEUE_NAME = "messages.processed.queue";
+    public static final String PROCESSED_ROUTING_KEY = "message.processed";
+    // صف و کلید «پردازش نشد» — سرویس ۲ وقتی پردازش شکست می‌خورد می‌فرستد؛
+    // سرویس ۱ با شنیدنش «جبران» می‌کند: پیام را FAILED می‌کند
+    public static final String FAILED_QUEUE_NAME = "messages.processing.failed.queue";
+    public static final String FAILED_ROUTING_KEY = "message.processing.failed";
+
     @Bean
     public Queue messagesCreatedQueue() {
         return new Queue(QUEUE_NAME, true); // durable: با ری‌استارت RabbitMQ پاک نشود
@@ -32,6 +40,28 @@ public class RabbitConfig {
     @Bean
     public Binding messagesCreatedBinding(Queue messagesCreatedQueue, TopicExchange messagesExchange) {
         return BindingBuilder.bind(messagesCreatedQueue).to(messagesExchange).with(ROUTING_KEY);
+    }
+
+    // صف «پردازش شد» — جواب موفق سرویس ۲ اینجا می‌آید
+    @Bean
+    public Queue messagesProcessedQueue() {
+        return new Queue(PROCESSED_QUEUE_NAME, true); // durable: با ری‌استارت RabbitMQ پاک نشود
+    }
+
+    // صف «پردازش نشد» — جواب ناموفق سرویس ۲ اینجا می‌آید
+    @Bean
+    public Queue messagesProcessingFailedQueue() {
+        return new Queue(FAILED_QUEUE_NAME, true);
+    }
+
+    @Bean
+    public Binding messagesProcessedBinding(Queue messagesProcessedQueue, TopicExchange messagesExchange) {
+        return BindingBuilder.bind(messagesProcessedQueue).to(messagesExchange).with(PROCESSED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding messagesProcessingFailedBinding(Queue messagesProcessingFailedQueue, TopicExchange messagesExchange) {
+        return BindingBuilder.bind(messagesProcessingFailedQueue).to(messagesExchange).with(FAILED_ROUTING_KEY);
     }
 
     // تبدیل‌کننده JSON — با ObjectMapper خود اسپرینگ تا LocalDateTime درست سریالایز شود

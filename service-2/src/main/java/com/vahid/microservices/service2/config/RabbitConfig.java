@@ -21,6 +21,14 @@ public class RabbitConfig {
     public static final String QUEUE_NAME = "messages.created.queue";
     public static final String ROUTING_KEY = "message.created";
 
+    // صف و کلید «پردازش شد» — بعد از پردازش موفق می‌فرستیم، سرویس ۱ گوش می‌دهد
+    public static final String PROCESSED_QUEUE_NAME = "messages.processed.queue";
+    public static final String PROCESSED_ROUTING_KEY = "message.processed";
+    // صف و کلید «پردازش نشد» — وقتی پردازش شکست می‌خورد می‌فرستیم؛
+    // سرویس ۱ با شنیدنش «جبران» می‌کند: پیام را FAILED می‌کند
+    public static final String FAILED_QUEUE_NAME = "messages.processing.failed.queue";
+    public static final String FAILED_ROUTING_KEY = "message.processing.failed";
+
     // صف: صندوق پستی که پیام‌ها در آن می‌مانند تا سرویس ۲ بخواندشان
     @Bean
     public Queue messagesCreatedQueue() {
@@ -37,6 +45,29 @@ public class RabbitConfig {
     @Bean
     public Binding messagesCreatedBinding(Queue messagesCreatedQueue, TopicExchange messagesExchange) {
         return BindingBuilder.bind(messagesCreatedQueue).to(messagesExchange).with(ROUTING_KEY);
+    }
+
+    // صف «پردازش شد» و صف «پردازش نشد» را هم اینجا تعریف می‌کنیم —
+    // همان قانون درس ۲: هر دو سرویس توپولوژی را تکرار می‌کنند تا صف‌ها
+    // از قبل وجود داشته باشند، هر کدام که اول بالا آمد.
+    @Bean
+    public Queue messagesProcessedQueue() {
+        return new Queue(PROCESSED_QUEUE_NAME, true); // true یعنی durable: با ری‌استارت RabbitMQ پاک نشود
+    }
+
+    @Bean
+    public Queue messagesProcessingFailedQueue() {
+        return new Queue(FAILED_QUEUE_NAME, true);
+    }
+
+    @Bean
+    public Binding messagesProcessedBinding(Queue messagesProcessedQueue, TopicExchange messagesExchange) {
+        return BindingBuilder.bind(messagesProcessedQueue).to(messagesExchange).with(PROCESSED_ROUTING_KEY);
+    }
+
+    @Bean
+    public Binding messagesProcessingFailedBinding(Queue messagesProcessingFailedQueue, TopicExchange messagesExchange) {
+        return BindingBuilder.bind(messagesProcessingFailedQueue).to(messagesExchange).with(FAILED_ROUTING_KEY);
     }
 
     // تبدیل‌کننده JSON: پیام را به‌صورت JSON می‌فرستد/می‌گیرد، نه بایت خام.
