@@ -4,9 +4,25 @@ server:
 spring:
   application:
     name: api-gateway
+  # راز را از Vault بخوان: مسیر secret/jwt در KV نسخه ۲ — همان رازی که auth-service می‌خواند
+  # کلید signing-key از دل آن راز به‌صورت Property در دسترس می‌شود (${signing-key}).
+  config:
+    import: vault://secret/jwt
   cloud:
+    vault:
+      # آدرس Vault (حالت dev) — فقط آدرس است، نه راز
+      uri: http://localhost:8200
+      authentication: TOKEN
+      token: root
     gateway:
       routes:
+        # لاگین عمومی است — فیلتر JWT مسیر /auth را رد می‌کند (بدون توکن)
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/auth/**
+          filters:
+            - StripPrefix=1
         # هر درخواستی که با /service-1 شروع شود، به سرویس service-1 می‌رسد
         # lb یعنی Load Balanced: آدرس سرویس از روی Eureka پیدا می‌شود
         # StripPrefix=1 یعنی /service-1 از اول مسیر حذف می‌شود

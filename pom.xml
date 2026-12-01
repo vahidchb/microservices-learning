@@ -19,6 +19,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <spring-boot.version>3.4.1</spring-boot.version>
         <spring-cloud.version>2024.0.0</spring-cloud.version>
+        <!-- JJWT را Boot مدیریت نمی‌کند، پس نسخه را خودمان پین می‌کنیم -->
+        <jjwt.version>0.12.6</jjwt.version>
     </properties>
 
     <modules>
@@ -27,6 +29,7 @@
         <module>service-1</module>
         <module>service-2</module>
         <module>service-3</module>
+        <module>auth-service</module>
     </modules>
 
     <dependencyManagement>
@@ -44,6 +47,24 @@
                 <version>${spring-cloud.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <!-- JJWT: امضای JWT با HS256 — نسخه در هر دو ماژول (auth-service و gateway) یکی است -->
+            <dependency>
+                <groupId>io.jsonwebtoken</groupId>
+                <artifactId>jjwt-api</artifactId>
+                <version>${jjwt.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>io.jsonwebtoken</groupId>
+                <artifactId>jjwt-impl</artifactId>
+                <version>${jjwt.version}</version>
+                <scope>runtime</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.jsonwebtoken</groupId>
+                <artifactId>jjwt-jackson</artifactId>
+                <version>${jjwt.version}</version>
+                <scope>runtime</scope>
             </dependency>
         </dependencies>
     </dependencyManagement>

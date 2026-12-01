@@ -1,0 +1,27 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: auth-service
+  cloud:
+    vault:
+      # آدرس Vault (حالت dev) — فقط آدرس است، نه راز
+      uri: http://localhost:8200
+      # در حالت dev، توکن root پیش‌فرض «root» است.
+      # در محیط واقعی اینجا AppRole یا Kubernetes Auth می‌آید، نه توکن ثابت.
+      authentication: TOKEN
+      token: root
+  # راز را از Vault بخوان: مسیر secret/jwt در KV نسخه ۲
+  # کلید signing-key از دل آن راز به‌صورت Property در دسترس می‌شود (${signing-key}).
+  # توجه: خود کلید اینجا نیست — اگر بود، کل Vault بی‌معنی می‌شد.
+  config:
+    import: vault://secret/jwt
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+  # با localhost ثبت شو تا گیت‌وی به‌جای آی‌پی خارجی ماشین، به همین لوکال وصل شود
+  instance:
+    hostname: localhost

@@ -45,28 +45,39 @@
 | service-1 | 8081 | پیام + محاسبه ساده + انتشار رویداد به RabbitMQ |
 | service-2 | 8082 | گرفتن رویداد از RabbitMQ + آمار |
 | service-3 | 8083 | خواندن REST از سرویس ۱ و ۲ + گزارش |
+| auth-service | 8084 | لاگین + صدور JWT (کلید امضا از Vault می‌آید) |
+| Vault (dev) | 8200 | نگه‌داشتن کلید امضای JWT — در هیچ فایل کد/yaml نیست |
 
 ## اجرا (به ترتیب)
 
 ```bash
-# 0. RabbitMQ — اول از همه (بدون آن POST سرویس ۱ خطا می‌دهد)
+# 0. Vault — اول از همه (کلید JWT را نگه می‌دارد؛ auth-service و گیت‌وی در استارتاپ از آن می‌خوانند)
+docker run -d --name vault -p 8200:8200 -e VAULT_DEV_ROOT_TOKEN_ID=root hashicorp/vault server -dev -dev-listen-address=0.0.0.0:8200
+# ساخت کلید تصادفی و ذخیره آن در Vault (مسیر secret/jwt):
+bash scripts/seed-vault.sh
+# پنل Vault: http://localhost:8200/ui (توکن: root)
+
+# 1. RabbitMQ — (بدون آن POST سرویس ۱ خطا می‌دهد)
 docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
 # پنل مدیریت: http://localhost:15672 (guest / guest)
 
-# 1. رجیستری
+# 2. رجیستری
 cd eureka-server && mvn spring-boot:run
 
-# 2. گیت‌وی
+# 3. گیت‌وی
 cd api-gateway && mvn spring-boot:run
 
-# 3. سرویس ۱
+# 4. سرویس ۱
 cd service-1 && mvn spring-boot:run
 
-# 4. سرویس ۲
+# 5. سرویس ۲
 cd service-2 && mvn spring-boot:run
 
-# 5. سرویس ۳
+# 6. سرویس ۳
 cd service-3 && mvn spring-boot:run
+
+# 7. سرویس احراز هویت
+cd auth-service && mvn spring-boot:run
 ```
 
 ## تست سریع
@@ -116,6 +127,36 @@ curl http://localhost:8080/service-3/report
 ```
 
 توضیح کامل خط به خط: `docs/lesson-04-saga-fa.md`
+
+## Vault + JWT — لاگین با توکن که بین سرویس‌ها شناخته شود (درس ۵)
+
+کلید امضای JWT در **Vault** است (مسیر `secret/jwt`) و در **هیچ** فایل کد یا `application.yml` نیست — در `application.yml` فقط آدرس Vault و مسیر راز نوشته شده. `auth-service` در استارتاپ کلید را از Vault می‌خواند و با آن توکن امضا می‌کند؛ گیت‌وی همان کلید را از Vault می‌خواند و امضای توکن را قبل از مسیریابی چک می‌کند (فیلتر `JwtAuthFilter`).
+
+**کاربر دمو (فقط برای آموزش):** نام کاربری `vahid` — رمز `1234`. در سیستم واقعی کاربر و رمز از دیتابیس می‌آیند و رمز هش‌شده مقایسه می‌شود.
+
+```bash
+# ۱. لاگین — توکن را بگیر (مسیر /auth عمومی است، توکن نمی‌خواهد)
+curl -X POST http://localhost:8080/auth/login -H "Content-Type: application/json" -d '{"username":"vahid","password":"1234"}'
+# جواب: {"token":"eyJhbGciOiJIUzI1NiJ9..."} — توکن را کپی کن
+
+# ۲. با توکن: 200
+curl http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>"
+
+# ۳. بدون توکن: 401
+curl http://localhost:8080/service-1/messages
+
+# ۴. با توکن دست‌کاری‌شده: 401
+curl http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>xxxx"
+
+# ۵. گزارش با توکن: 200
+curl http://localhost:8080/service-3/report -H "Authorization: Bearer <TOKEN>"
+```
+
+- توکن **۱ ساعت** اعتبار دارد؛ بعد از آن گیت‌وی آن را رد می‌کند و باید دوباره لاگین کنی.
+- **نکته مهم:** فقط گیت‌وی توکن را چک می‌کند. سرویس‌های ۱ و ۲ و ۳ خودشان هنوز اعتبارسنجی نمی‌کنند — یعنی اگر کسی مستقیم به پورت 8081 بزند، بدون توکن هم جواب می‌گیرد. در محیط واقعی هر سرویس هم باید خودش توکن را چک کند؛ اینجا گیت‌وی وسیله‌ی آموزش است.
+- **Vault حالت dev است** (داده‌ها در حافظه‌اند؛ با ری‌استارت Vault کلید پاک می‌شود و باید `scripts/seed-vault.sh` را دوباره اجرا کنی و سرویس‌ها را ری‌استارت کنی). در محیط واقعی Vault با ذخیره‌ی دائمی و احراز هویت AppRole/Kubernetes بالا می‌آید، نه dev.
+
+توضیح کامل خط به خط: `docs/lesson-05-vault-jwt-fa.md`
 
 ## تکنولوژی
 
