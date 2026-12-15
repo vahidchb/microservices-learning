@@ -1,0 +1,72 @@
+<div class="card">
+  <h2>گزارش (سرویس ۳)</h2>
+
+  <div class="row">
+    <button class="btn btn-ghost" type="button" (click)="refresh()" [disabled]="loading">
+      تازه‌سازی
+    </button>
+    @if (loading) {
+      <span class="muted">در حال خواندن…</span>
+    }
+  </div>
+
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
+
+  @if (report) {
+    <div class="stats">
+      <div class="stat">
+        <div class="num">{{ report.totalMessages }}</div>
+        <div class="lbl">همه‌ی پیام‌ها</div>
+      </div>
+      <div class="stat">
+        <div class="num">{{ report.processedMessages }}</div>
+        <div class="lbl">پردازش‌شده</div>
+      </div>
+      <div class="stat">
+        <div class="num">{{ report.failedMessages }}</div>
+        <div class="lbl">ناموفق</div>
+      </div>
+      <div class="stat">
+        <div class="num">{{ report.totalWords }}</div>
+        <div class="lbl">همه‌ی کلمه‌ها</div>
+      </div>
+      <div class="stat">
+        <div class="num">{{ report.averageWords | number: '1.1-1' }}</div>
+        <div class="lbl">میانگین کلمه در پیام</div>
+      </div>
+      <div class="stat">
+        <div class="num">{{ report.inSync ? 'بله' : 'خیر' }}</div>
+        <div class="lbl">همگام (inSync)</div>
+      </div>
+    </div>
+
+    @if (!report.inSync) {
+      <p class="muted">
+        همگام نیست — یعنی پیام ناموفقی هست که به سرویس ۲ نرسیده؛ این درست است، نه باگ (درس ۴).
+      </p>
+    }
+
+    @if (report.messages.length > 0) {
+      <table class="table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>متن</th>
+            <th>وضعیت</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of report.messages; track m.id) {
+            <tr>
+              <td>{{ m.id }}</td>
+              <td>{{ m.text }}</td>
+              <td><span [class]="statusClass(m.status)">{{ statusFa(m.status) }}</span></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  }
+</div>

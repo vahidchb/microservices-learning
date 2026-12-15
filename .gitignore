@@ -3,3 +3,7 @@ target/
 .idea/
 *.class
 .DS_Store
+# Angular — خروجی بیلد و وابستگی‌ها پوش نمی‌شوند؛ روی هر ماشین با npm install ساخته می‌شوند
+node_modules/
+dist/
+.angular/

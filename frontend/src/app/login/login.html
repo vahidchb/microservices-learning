@@ -1,0 +1,46 @@
+<div class="card login-card">
+  <h2>ورود</h2>
+
+  <!-- اگر نشست قبلی تمام شده باشد (401)، دلیلش اینجاست -->
+  @if (auth.sessionMessage()) {
+    <div class="hint">{{ auth.sessionMessage() }}</div>
+  }
+
+  <form (ngSubmit)="onSubmit()">
+    <label for="username">نام کاربری</label>
+    <input
+      id="username"
+      class="input"
+      type="text"
+      [(ngModel)]="username"
+      name="username"
+      autocomplete="username"
+      required
+    >
+
+    <label for="password">رمز عبور</label>
+    <input
+      id="password"
+      class="input"
+      type="password"
+      [(ngModel)]="password"
+      name="password"
+      autocomplete="current-password"
+      required
+    >
+
+    <div class="actions">
+      <button class="btn" type="submit" [disabled]="loading || !username || !password">
+        {{ loading ? 'در حال ورود…' : 'ورود' }}
+      </button>
+    </div>
+  </form>
+
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
+
+  <div class="hint">
+    کاربر دمو (فقط برای آموزش): نام کاربری <b>vahid</b> — رمز <b>1234</b>
+  </div>
+</div>

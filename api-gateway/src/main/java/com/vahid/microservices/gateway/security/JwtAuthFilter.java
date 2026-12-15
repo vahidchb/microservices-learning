@@ -37,6 +37,13 @@ public class JwtAuthFilter implements GlobalFilter, Ordered {
             return chain.filter(exchange);
         }
 
+        // درخواست preflight مرورگر (OPTIONS) هدر Authorization ندارد و نباید 401 بگیرد —
+        // فیلتر CORS خودش جواب preflight را می‌دهد. بدون این خط، مرورگر هیچ‌وقت
+        // نمی‌توانست به گیت‌وی وصل شود (حتی لاگین هم CORS می‌خورد).
+        if ("OPTIONS".equalsIgnoreCase(exchange.getRequest().getMethod().name())) {
+            return chain.filter(exchange);
+        }
+
         String auth = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (auth == null || !auth.startsWith("Bearer ")) {
             return unauthorized(exchange, "توکن نیست — اول لاگین کن");

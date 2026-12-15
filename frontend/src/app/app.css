@@ -1,0 +1,41 @@
+.topbar {
+  background: #312e81;
+  color: #fff;
+}
+
+.topbar-inner {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 14px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.topbar h1 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.userbox {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.userbox .btn-ghost {
+  background: transparent;
+  color: #fff;
+  border-color: #818cf8;
+}
+
+.userbox .btn-ghost:hover {
+  background: #4338ca;
+}
+
+.foot {
+  color: #94a3b8;
+  font-size: 13px;
+  text-align: center;
+  margin-top: 24px;
+}

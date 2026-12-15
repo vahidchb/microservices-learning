@@ -1,0 +1,49 @@
+<div class="card">
+  <h2>پیام‌ها</h2>
+
+  <form (ngSubmit)="post()" class="new-form">
+    <input
+      class="input"
+      type="text"
+      [(ngModel)]="newText"
+      name="newText"
+      placeholder="متن پیام جدید… (اگر fail داشته باشد، پردازش ناموفق می‌شود)"
+    >
+    <button class="btn" type="submit" [disabled]="posting || !newText.trim()">
+      {{ posting ? 'در حال ساخت…' : 'ارسال پیام' }}
+    </button>
+  </form>
+
+  <div class="row">
+    <button class="btn btn-ghost" type="button" (click)="refresh()" [disabled]="loading">
+      تازه‌سازی
+    </button>
+    @if (loading) {
+      <span class="muted">در حال خواندن…</span>
+    }
+  </div>
+
+  @if (error) {
+    <div class="error">{{ error }}</div>
+  }
+
+  @if (messages.length === 0 && !loading) {
+    <p class="muted">هنوز پیامی نیست — یکی بساز.</p>
+  }
+
+  <ul class="list">
+    @for (m of messages; track m.id) {
+      <li class="item">
+        <div class="item-head">
+          <span class="id">#{{ m.id }}</span>
+          <span [class]="statusClass(m.status)">{{ statusFa(m.status) }}</span>
+        </div>
+        <div class="text">{{ m.text }}</div>
+        <div class="meta">
+          {{ m.wordCount }} کلمه — {{ m.charCount }} حرف —
+          {{ m.createdAt | date: 'yyyy/MM/dd HH:mm' }}
+        </div>
+      </li>
+    }
+  </ul>
+</div>

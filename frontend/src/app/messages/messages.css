@@ -1,0 +1,52 @@
+.new-form {
+  display: flex;
+  gap: 8px;
+}
+
+.new-form .input {
+  flex: 1;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.muted {
+  color: #64748b;
+  font-size: 14px;
+}
+
+.list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+}
+
+.item {
+  border-top: 1px solid #e2e8f0;
+  padding: 12px 0;
+}
+
+.item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.id {
+  font-weight: 700;
+  color: #475569;
+}
+
+.text {
+  margin-top: 4px;
+}
+
+.meta {
+  color: #64748b;
+  font-size: 13px;
+  margin-top: 2px;
+}

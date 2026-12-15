@@ -1,0 +1,24 @@
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>داشبورد پیام‌ها</h1>
+    @if (auth.loggedIn()) {
+      <div class="userbox">
+        <span>{{ auth.username() }}</span>
+        <button class="btn btn-ghost" type="button" (click)="auth.logout()">خروج</button>
+      </div>
+    }
+  </div>
+</header>
+
+<main class="container">
+  @if (auth.loggedIn()) {
+    <app-messages></app-messages>
+    <app-report></app-report>
+  } @else {
+    <app-login></app-login>
+  }
+
+  <p class="foot">
+    همه‌ی درخواست‌ها از گیت‌وی می‌گذرند (localhost:8080) — با توکن JWT (درس ۵).
+  </p>
+</main>
