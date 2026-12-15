@@ -4,6 +4,14 @@ server:
 spring:
   application:
     name: service-2
+  # Resource Server (درس ۷): توکن را فقط از این UAA قبول کن.
+  # اسپرینگ از روی همین آدرس، سند discovery و کلید عمومی (JWKS) را خودش پیدا می‌کند؛
+  # پس UAA باید قبل از این سرویس بالا آمده باشد.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8084
   # RabbitMQ روی همین ماشین، پورت پیش‌فرض 5672
   # (اگر با داکر بالا آمده باشد: docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management)
   rabbitmq:

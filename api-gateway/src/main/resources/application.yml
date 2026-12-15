@@ -4,21 +4,21 @@ server:
 spring:
   application:
     name: api-gateway
-  # راز را از Vault بخوان: مسیر secret/jwt در KV نسخه ۲ — همان رازی که auth-service می‌خواند
-  # کلید signing-key از دل آن راز به‌صورت Property در دسترس می‌شود (${signing-key}).
-  config:
-    import: vault://secret/jwt
+  # Resource Server (درس ۷): گیت‌وی توکن UAA را چک می‌کند.
+  # از روی همین آدرس issuer، سند discovery و کلید عمومی (JWKS) را خودش پیدا می‌کند؛
+  # دیگر نه Vault لازم است نه کلید مشترک (درس ۵) — کلید خصوصی فقط در UAA است.
+  # پس UAA باید قبل از گیت‌وی بالا آمده باشد.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8084
   cloud:
-    vault:
-      # آدرس Vault (حالت dev) — فقط آدرس است، نه راز
-      uri: http://localhost:8200
-      authentication: TOKEN
-      token: root
     gateway:
       # CORS سراسری: مرورگر وقتی Angular روی :4200 با گیت‌وی روی :8080 حرف می‌زند،
       # اول یک درخواست preflight (OPTIONS) می‌فرستد و جواب را با هدر Access-Control-Allow-Origin می‌خواهد.
       # بدون این تنظیم، مرورگر جواب گیت‌وی را دور می‌اندازد (خطای CORS) حتی اگر گیت‌وی 200 داده باشد.
-      # نکته: این تنظیم فقط «منبع» فرانت‌اند را مجاز می‌کند؛ احراز هویت همچنان با فیلتر JWT است.
+      # نکته: این تنظیم فقط «منبع» فرانت‌اند را مجاز می‌کند؛ احراز هویت با توکن UAA است.
       globalcors:
         cors-configurations:
           '[/**]':
@@ -36,15 +36,11 @@ spring:
               - Content-Type
             allowCredentials: false
       routes:
-        # لاگین عمومی است — فیلتر JWT مسیر /auth را رد می‌کند (بدون توکن)
-        - id: auth-service
-          uri: lb://auth-service
-          predicates:
-            - Path=/auth/**
-          filters:
-            - StripPrefix=1
+        # مسیر /auth درس ۵ حذف شد: لاگین دیگر از گیت‌وی نمی‌گذرد؛
+        # Angular مستقیم به UAA (:8084) می‌رود، چون آدرس issuer باید ثابت و
+        # مستقیم باشد (مرورگر باید صفحه‌ی لاگین UAA را ببیند) — درس ۷.
         # هر درخواستی که با /service-1 شروع شود، به سرویس service-1 می‌رسد
-        # lb یعنی Load Balanced: آدرس سرویس از روی Eureka پیدا می‌شود
+        # lb یعنی Load Balanced: آدرس سرویس از روی Eureka پیدا می‌شود، نه IP ثابت
         # StripPrefix=1 یعنی /service-1 از اول مسیر حذف می‌شود
         - id: service-1
           uri: lb://service-1

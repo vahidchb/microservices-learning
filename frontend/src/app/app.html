@@ -11,7 +11,9 @@
 </header>
 
 <main class="container">
-  @if (auth.loggedIn()) {
+  @if (isCallback) {
+    <app-callback></app-callback>
+  } @else if (auth.loggedIn()) {
     <app-messages></app-messages>
     <app-report></app-report>
   } @else {
@@ -19,6 +21,7 @@
   }
 
   <p class="foot">
-    همه‌ی درخواست‌ها از گیت‌وی می‌گذرند (localhost:8080) — با توکن JWT (درس ۵).
+    لاگین مرکزی در UAA (localhost:8084) — درخواست‌های API از گیت‌وی می‌گذرند
+    (localhost:8080) با توکن UAA (درس ۷).
   </p>
 </main>

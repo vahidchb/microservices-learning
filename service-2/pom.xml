@@ -17,6 +17,12 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
+        <!-- Resource Server (درس ۷): توکن UAA را با کلید عمومی JWKS چک می‌کند؛
+             صفحه لاگین ندارد — لاگین فقط در UAA است (SSO) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
+        </dependency>
         <!-- RabbitMQ: گوش دادن به صف و گرفتن رویدادها -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -14,9 +14,14 @@ export interface Message {
   status: 'CREATED' | 'PROCESSED' | 'FAILED';
 }
 
-// جواب لاگین — فقط یک توکن برمی‌گردد (درس ۵)
-export interface LoginResponse {
-  token: string;
+// جواب UAA به درخواست توکن (درس ۷) — قرارداد استاندارد OAuth2/OIDC:
+// access_token برای صدا زدن APIها، id_token کارت شناسایی کاربر برای Angular
+export interface TokenResponse {
+  access_token: string;
+  id_token?: string;
+  token_type: string;
+  expires_in: number;
+  scope: string;
 }
 
 // گزارش — همان Report سرویس ۳ (درس ۳ و ۴)

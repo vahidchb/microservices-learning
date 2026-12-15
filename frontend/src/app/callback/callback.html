@@ -1,0 +1,12 @@
+<div class="card callback-card">
+  @if (error) {
+    <h2>ورود کامل نشد</h2>
+    <div class="error">{{ error }}</div>
+    <div class="actions">
+      <button class="btn" type="button" (click)="backHome()">برگرد به صفحه‌ی ورود</button>
+    </div>
+  } @else {
+    <h2>در حال ورود…</h2>
+    <p>کد لاگین از UAA رسید؛ داریم با توکن عوضش می‌کنیم.</p>
+  }
+</div>

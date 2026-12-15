@@ -10,7 +10,7 @@
     </parent>
     <artifactId>api-gateway</artifactId>
     <name>api-gateway</name>
-    <description>API Gateway (Spring Cloud Gateway)</description>
+    <description>API Gateway (Spring Cloud Gateway) — OAuth2 resource server, validates UAA tokens</description>
 
     <dependencies>
         <dependency>
@@ -21,25 +21,11 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
-        <!-- Vault: خواندن کلید امضای JWT از Vault در استارتاپ (اعتبارسنجی توکن) -->
+        <!-- Resource Server (درس ۷): گیت‌وی توکن UAA را با کلید عمومی JWKS چک می‌کند.
+             دیگر نه Vault لازم دارد نه فیلتر دستی JWT (درس ۵) — کلید خصوصی فقط در UAA است -->
         <dependency>
-            <groupId>org.springframework.cloud</groupId>
-            <artifactId>spring-cloud-starter-vault-config</artifactId>
-        </dependency>
-        <!-- JJWT: اعتبارسنجی امضای توکن — نسخه از pom پدر (jjwt.version) می‌آید -->
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-api</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-impl</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
-            <scope>runtime</scope>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-resource-server</artifactId>
         </dependency>
     </dependencies>
 

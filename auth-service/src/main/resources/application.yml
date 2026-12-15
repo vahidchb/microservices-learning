@@ -3,7 +3,9 @@ server:
 
 spring:
   application:
-    name: auth-service
+    # نام این سرویس در Eureka از این به بعد uaa است (مرکز لاگین SSO، درس ۷)؛
+    # پوشه‌اش هنوز auth-service است تا تاریخچه‌ی گیت به‌هم نریزد
+    name: uaa
   cloud:
     vault:
       # آدرس Vault (حالت dev) — فقط آدرس است، نه راز
@@ -12,16 +14,17 @@ spring:
       # در محیط واقعی اینجا AppRole یا Kubernetes Auth می‌آید، نه توکن ثابت.
       authentication: TOKEN
       token: root
-  # راز را از Vault بخوان: مسیر secret/jwt در KV نسخه ۲
-  # کلید signing-key از دل آن راز به‌صورت Property در دسترس می‌شود (${signing-key}).
+  # راز را از Vault بخوان: مسیر secret/uaa در KV نسخه ۲
+  # کلید خصوصی RSA با نام uaa-signing-key از دل آن راز به‌صورت Property
+  # در دسترس می‌شود (${uaa-signing-key} در JwtKeyProvider).
   # توجه: خود کلید اینجا نیست — اگر بود، کل Vault بی‌معنی می‌شد.
   config:
-    import: vault://secret/jwt
+    import: vault://secret/uaa
 
 eureka:
   client:
     service-url:
       defaultZone: http://localhost:8761/eureka/
-  # با localhost ثبت شو تا گیت‌وی به‌جای آی‌پی خارجی ماشین، به همین لوکال وصل شود
+  # با localhost ثبت شو تا بقیه به‌جای آی‌پی خارجی ماشین، به همین لوکال وصل شوند
   instance:
     hostname: localhost

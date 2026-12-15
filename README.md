@@ -5,10 +5,13 @@
 ## معماری
 
 ```
-                    ┌─────────────────┐
-                    │  Angular UI     │  :4200
-                    └────────┬────────┘
-                             │
+                    ┌─────────────────┐      لاگین مرکزی (SSO)
+                    │  Angular UI     │ ───────────────────┐
+                    │  :4200          │                    ▼
+                    └────────┬────────┘          ┌─────────────────┐
+                             │                   │  UAA            │  :8084
+                             │                   │  OAuth2 + OIDC  │
+                             │                   └─────────────────┘
                     ┌────────▼────────┐
                     │  api-gateway    │  :8080
                     │  Spring Cloud   │
@@ -34,27 +37,30 @@
 - **service-2** پیام‌ها را از RabbitMQ می‌گیرد، ذخیره می‌کند و آمار می‌سازد (تعداد پیام، مجموع کلمه، میانگین کلمه). بعد از پردازش موفق، `message.processed` می‌فرستد؛ اگر متن پیام شامل `fail` باشد، پردازش را ناموفق فرض می‌کند، پیام را ذخیره نمی‌کند و `message.processing.failed` می‌فرستد (ساگا — درس ۴).
 - **service-3** با REST هم‌زمان از سرویس ۱ و ۲ می‌خواند و گزارش می‌سازد (تعداد پیام، مجموع و میانگین کلمه، تعداد پردازش‌شده، تعداد ناموفق `failedMessages`، و `inSync` — آیا همه پیام‌ها به سرویس ۲ رسیده‌اند؟).
 - پیام بین سرویس ۱ و ۲ با **RabbitMQ** (غیرهم‌زمان)، بقیه ارتباط‌ها **REST** (هم‌زمان).
-- **Vault** کلید JWT را نگه می‌دارد؛ **Saga** تراکنش توزیع‌شده را مدیریت می‌کند؛ **Kubernetes** استقرار نهایی است.
+- **UAA** مرکز لاگین است (SSO، درس ۷): صفحه‌ی لاگین فقط آنجاست و هر سه سرویس و گیت‌وی توکنش را قبول می‌کنند (Resource Server). **Vault** کلید خصوصی RSA امضای توکن را نگه می‌دارد؛ **Saga** تراکنش توزیع‌شده را مدیریت می‌کند؛ **Kubernetes** استقرار نهایی است.
 
 ## ماژول‌ها (فعلاً)
 
 | ماژول | پورت | توضیح |
 |---|---|---|
 | eureka-server | 8761 | رجیستری سرویس‌ها |
-| api-gateway | 8080 | تنها ورودی؛ مسیریابی به سرویس‌ها |
+| api-gateway | 8080 | ورودی API؛ مسیریابی به سرویس‌ها + چک‌کردن توکن UAA |
 | service-1 | 8081 | پیام + محاسبه ساده + انتشار رویداد به RabbitMQ |
 | service-2 | 8082 | گرفتن رویداد از RabbitMQ + آمار |
 | service-3 | 8083 | خواندن REST از سرویس ۱ و ۲ + گزارش |
-| auth-service | 8084 | لاگین + صدور JWT (کلید امضا از Vault می‌آید) |
-| frontend (Angular) | 4200 | لاگین + لیست پیام‌ها + گزارش — فقط با گیت‌وی حرف می‌زند |
-| Vault (dev) | 8200 | نگه‌داشتن کلید امضای JWT — در هیچ فایل کد/yaml نیست |
+| auth-service (UAA) | 8084 | لاگین مرکزی SSO — OAuth2 + OpenID Connect (کلید خصوصی RSA از Vault می‌آید) |
+| frontend (Angular) | 4200 | لیست پیام‌ها + گزارش از راه گیت‌وی؛ لاگین در UAA (فرم لاگین خودش ندارد) |
+| Vault (dev) | 8200 | نگه‌داشتن کلید خصوصی RSA امضای توکن UAA — در هیچ فایل کد/yaml نیست |
 
 ## اجرا (به ترتیب)
 
+ترتیب مهم است: UAA باید قبل از گیت‌وی و سرویس‌ها بالا بیاید، چون آن‌ها در استارتاپ
+سند discovery و کلید عمومی (JWKS) را از UAA می‌خوانند.
+
 ```bash
-# 0. Vault — اول از همه (کلید JWT را نگه می‌دارد؛ auth-service و گیت‌وی در استارتاپ از آن می‌خوانند)
+# 0. Vault — اول از همه (کلید خصوصی RSA امضای توکن را نگه می‌دارد؛ فقط UAA آن را می‌خواند)
 docker run -d --name vault -p 8200:8200 -e VAULT_DEV_ROOT_TOKEN_ID=root hashicorp/vault server -dev -dev-listen-address=0.0.0.0:8200
-# ساخت کلید تصادفی و ذخیره آن در Vault (مسیر secret/jwt):
+# ساخت کلید خصوصی RSA و ذخیره آن در Vault (مسیر secret/uaa):
 bash scripts/seed-vault.sh
 # پنل Vault: http://localhost:8200/ui (توکن: root)
 
@@ -65,44 +71,48 @@ docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:3-management
 # 2. رجیستری
 cd eureka-server && mvn spring-boot:run
 
-# 3. گیت‌وی
+# 3. UAA — مرکز لاگین (SSO)؛ قبل از گیت‌وی و سرویس‌ها
+cd auth-service && mvn spring-boot:run
+# سند discovery: http://localhost:8084/.well-known/openid-configuration
+
+# 4. گیت‌وی
 cd api-gateway && mvn spring-boot:run
 
-# 4. سرویس ۱
+# 5. سرویس ۱
 cd service-1 && mvn spring-boot:run
 
-# 5. سرویس ۲
+# 6. سرویس ۲
 cd service-2 && mvn spring-boot:run
 
-# 6. سرویس ۳
+# 7. سرویس ۳
 cd service-3 && mvn spring-boot:run
 
-# 7. سرویس احراز هویت
-cd auth-service && mvn spring-boot:run
+# 8. فرانت‌اند
+cd frontend && npm install && npm start   # http://localhost:4200
 ```
 
 ## تست سریع
 
+ساده‌ترین راه: مرورگر را باز کن روی `http://localhost:4200`، دکمه‌ی «ورود با SSO»
+را بزن، روی صفحه‌ی لاگین UAA با کاربر دمو وارد شو (`vahid` / `1234`) و پیام بساز.
+
+با curl هم می‌شود جریان استاندارد را قدم‌به‌قدم دید (توضیح کامل در درس ۷):
+
 ```bash
-# ساخت پیام (مستقیم)
-curl -X POST http://localhost:8081/messages -H "Content-Type: application/json" -d "{\"text\": \"hello microservices world\"}"
+# سند discovery و کلید عمومی UAA — عمومی‌اند، توکن نمی‌خواهند
+curl http://localhost:8084/.well-known/openid-configuration
+curl http://localhost:8084/oauth2/jwks
 
-# لیست پیام‌ها
-curl http://localhost:8081/messages
+# بدون توکن: گیت‌وی و خود سرویس هر دو 401 می‌دهند
+curl -i http://localhost:8080/service-1/messages
+curl -i http://localhost:8081/messages
 
-# از طریق گیت‌وی (StripPrefix یعنی /service-1 حذف می‌شود)
-curl http://localhost:8080/service-1/messages
+# با توکن معتبر UAA (از جریان لاگین مرورگر یا درس ۷): 200
+curl http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>"
+curl -X POST http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>" -H "Content-Type: application/json" -d '{"text":"hello sso world"}'
+curl http://localhost:8080/service-3/report -H "Authorization: Bearer <TOKEN>"
 
-# پیام‌های رسیده به سرویس ۲ (از طریق RabbitMQ — چند ثانیه بعد از POST)
-curl http://localhost:8080/service-2/received
-
-# آمار سرویس ۲
-curl http://localhost:8080/service-2/stats
-
-# گزارش سرویس ۳ (از طریق گیت‌وی — چند ثانیه بعد از POST صبر کن تا RabbitMQ پیام را به سرویس ۲ برساند، وگرنه inSync=false می‌بینی)
-curl http://localhost:8080/service-3/report
-
-# داشبورد Eureka
+# داشبورد Eureka — هر شش سرویس باید ثبت شده باشند (uaa هم هست)
 http://localhost:8761
 ```
 
@@ -114,60 +124,56 @@ http://localhost:8761
 
 ```bash
 # مسیر موفق
-curl -X POST http://localhost:8080/service-1/messages -H "Content-Type: application/json" -d '{"text":"hello saga world"}'
+curl -X POST http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>" -H "Content-Type: application/json" -d '{"text":"hello saga world"}'
 # چند ثانیه بعد: وضعیت پیام PROCESSED می‌شود؛ گزارش: processedMessages=1، failedMessages=0، inSync=true
 
 # مسیر شکست
-curl -X POST http://localhost:8080/service-1/messages -H "Content-Type: application/json" -d '{"text":"this will fail please"}'
+curl -X POST http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>" -H "Content-Type: application/json" -d '{"text":"this will fail please"}'
 # چند ثانیه بعد: وضعیت پیام FAILED می‌شود؛ سرویس ۲ آن را نمی‌شمارد؛ گزارش: failedMessages=1 و inSync=false
 # (inSync=false بعد از شکست درست است، نه باگ — پیام ناموفق به سرویس ۲ نرسیده)
 
 # دیدن وضعیت پیام‌ها
-curl http://localhost:8080/service-1/messages
-curl http://localhost:8080/service-3/report
-```
-
-توضیح کامل خط به خط: `docs/lesson-04-saga-fa.md`
-
-## Vault + JWT — لاگین با توکن که بین سرویس‌ها شناخته شود (درس ۵)
-
-کلید امضای JWT در **Vault** است (مسیر `secret/jwt`) و در **هیچ** فایل کد یا `application.yml` نیست — در `application.yml` فقط آدرس Vault و مسیر راز نوشته شده. `auth-service` در استارتاپ کلید را از Vault می‌خواند و با آن توکن امضا می‌کند؛ گیت‌وی همان کلید را از Vault می‌خواند و امضای توکن را قبل از مسیریابی چک می‌کند (فیلتر `JwtAuthFilter`).
-
-**کاربر دمو (فقط برای آموزش):** نام کاربری `vahid` — رمز `1234`. در سیستم واقعی کاربر و رمز از دیتابیس می‌آیند و رمز هش‌شده مقایسه می‌شود.
-
-```bash
-# ۱. لاگین — توکن را بگیر (مسیر /auth عمومی است، توکن نمی‌خواهد)
-curl -X POST http://localhost:8080/auth/login -H "Content-Type: application/json" -d '{"username":"vahid","password":"1234"}'
-# جواب: {"token":"eyJhbGciOiJIUzI1NiJ9..."} — توکن را کپی کن
-
-# ۲. با توکن: 200
 curl http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>"
-
-# ۳. بدون توکن: 401
-curl http://localhost:8080/service-1/messages
-
-# ۴. با توکن دست‌کاری‌شده: 401
-curl http://localhost:8080/service-1/messages -H "Authorization: Bearer <TOKEN>xxxx"
-
-# ۵. گزارش با توکن: 200
 curl http://localhost:8080/service-3/report -H "Authorization: Bearer <TOKEN>"
 ```
 
-- توکن **۱ ساعت** اعتبار دارد؛ بعد از آن گیت‌وی آن را رد می‌کند و باید دوباره لاگین کنی.
-- **نکته مهم:** فقط گیت‌وی توکن را چک می‌کند. سرویس‌های ۱ و ۲ و ۳ خودشان هنوز اعتبارسنجی نمی‌کنند — یعنی اگر کسی مستقیم به پورت 8081 بزند، بدون توکن هم جواب می‌گیرد. در محیط واقعی هر سرویس هم باید خودش توکن را چک کند؛ اینجا گیت‌وی وسیله‌ی آموزش است.
-- **Vault حالت dev است** (داده‌ها در حافظه‌اند؛ با ری‌استارت Vault کلید پاک می‌شود و باید `scripts/seed-vault.sh` را دوباره اجرا کنی و سرویس‌ها را ری‌استارت کنی). در محیط واقعی Vault با ذخیره‌ی دائمی و احراز هویت AppRole/Kubernetes بالا می‌آید، نه dev.
+توضیح کامل خط به خط: `docs/lesson-04-saga-fa.md` — توکن `<TOKEN>` را از جریان لاگین UAA در بخش بعد بگیر (درس ۷).
 
-توضیح کامل خط به خط: `docs/lesson-05-vault-jwt-fa.md`
 
-## رابط Angular — لاگین، پیام‌ها و گزارش (درس ۶)
+## UAA و SSO — لاگین مرکزی استاندارد (درس ۷)
 
-صفحه‌ی وب (Angular 20، راست‌به‌چپ، فارسی) که همه‌ی کارها را از راه **گیت‌وی** انجام می‌دهد — هیچ‌وقت مستقیم به سرویس‌ها وصل نمی‌شود:
+صفحه‌ی لاگین فقط یکی است و مال **UAA** است (همان `auth-service` که حالا یک
+Authorization Server استاندارد OAuth2 + OpenID Connect است). Angular کاربر را
+به صفحه‌ی لاگین UAA می‌فرستد، بعد از لاگین با یک کد یک‌بارمصرف برمی‌گردد و
+کد را با توکن عوض می‌کند (Authorization Code + PKCE). هر سه سرویس و گیت‌وی
+**Resource Server**‌اند: صفحه‌ی لاگین ندارند، فقط توکن UAA را با کلید عمومی
+(JWKS) چک می‌کنند — دسترسی مستقیم به سرویس‌ها هم بدون توکن 401 می‌گیرد.
+سرویس ۳ توکن کاربر را هنگام تماس با سرویس ۱ و ۲ جلو می‌فرستد (Token Relay).
 
-- **لاگین:** نام کاربری + رمز → `POST /auth/login` → توکن در `localStorage` ذخیره می‌شود. اینترسپتور توکن را به‌صورت `Authorization: Bearer` به همه‌ی درخواست‌ها اضافه می‌کند. اگر توکن رد شود (401)، صفحه‌ی لاگین با پیام «نشست تمام شد — دوباره لاگین کن» برمی‌گردد.
-- **پیام‌ها:** لیست پیام‌ها با برچسب وضعیت (`ساخته شده` / `پردازش شده` / `ناموفق`) + فرم ساخت پیام. بعد از ساخت، لیست ۴ بار با فاصله‌ی ۲ ثانیه تازه می‌شود تا `CREATED` به `PROCESSED` عوض شود؛ دکمه‌ی «تازه‌سازی» هم هست.
-- **گزارش:** شش کارت آماری از `/service-3/report` (همه‌ی پیام‌ها، پردازش‌شده، ناموفق، همه‌ی کلمه‌ها، میانگین کلمه، همگام بودن) + جدول پیام‌های گزارش.
+- کلید خصوصی RSA امضا فقط در **Vault** است (مسیر `secret/uaa`) و فقط UAA آن را
+  می‌خواند؛ کلید عمومی از `http://localhost:8084/oauth2/jwks` منتشر می‌شود.
+  (درس ۵ کلید مشترک HS256 بود و گیت‌وی هم به Vault وصل بود؛ آن جریان کنار رفت.)
+- آدرس UAA ثابت است (`http://localhost:8084` — همان issuer داخل توکن‌ها) و
+  لاگین از گیت‌وی نمی‌گذرد؛ بقیه‌ی سرویس‌ها مثل قبل از راه Eureka و `lb://`
+  پیدا می‌شوند و هیچ IP ثابتی در کد نیست.
+- **کاربر دمو (فقط برای آموزش):** نام کاربری `vahid` — رمز `1234` (هش BCrypt،
+  در حافظه). کلاینت ثبت‌شده `angular-app` است (عمومی، PKCE اجباری).
+- access_token یک ساعت اعتبار دارد؛ refresh token در این نسخه نیست.
+- **Vault حالت dev است** (داده‌ها در حافظه‌اند؛ با ری‌استارت Vault کلید پاک
+  می‌شود و باید `scripts/seed-vault.sh` را دوباره اجرا کنی و UAA را ری‌استارت کنی).
 
-**کاربر دمو (فقط برای آموزش):** نام کاربری `vahid` — رمز `1234`.
+توضیح کامل خط به خط: `docs/lesson-07-uaa-sso-fa.md`
+(درس ۵ و ۶ برای فهم پایه‌ی JWT و Angular خواندنی‌اند، ولی بخش لاگینشان با درس ۷ جایگزین شده.)
+
+## رابط Angular — پیام‌ها و گزارش، لاگین در UAA (درس ۶ + ۷)
+
+صفحه‌ی وب (Angular 20، راست‌به‌چپ، فارسی):
+
+- **ورود:** فرم لاگین ندارد؛ دکمه‌ی «ورود با SSO» مرورگر را به صفحه‌ی لاگین
+  UAA می‌فرستد و برگشتش به `/callback` است (درس ۷). توکن‌ها در
+  `sessionStorage` می‌مانند و خروج، خروج مرکزی از UAA است.
+- **پیام‌ها:** لیست پیام‌ها با برچسب وضعیت + فرم ساخت پیام (از راه گیت‌وی، با توکن).
+- **گزارش:** شش کارت آماری از `/service-3/report` + جدول پیام‌های گزارش.
 
 ```bash
 # در پوشه‌ی frontend (بعد از اینکه بک‌اند مثل بالا بالا آمد):
@@ -176,11 +182,8 @@ npm start     # سرور توسعه روی http://localhost:4200
 npm run build # خروجی نهایی در frontend/dist/frontend/browser
 ```
 
-- **CORS:** مرورگر صفحه‌ی `:4200` را از صفحه‌ی `:8080` جدا می‌داند، پس گیت‌وی با `globalcors` به `localhost:4200` و `127.0.0.1:4200` اجازه داده و فیلتر JWT درخواست preflight (`OPTIONS`) را بدون توکن رد می‌کند. بدون این دو تغییر، مرورگر همه‌ی درخواست‌ها را دور می‌انداخت — در حالی که همان درخواست‌ها با `curl` کار می‌کردند.
-- توکن در `localStorage` است (با رفرش صفحه لازم نیست دوباره لاگین کنی)؛ خروج توکن را پاک می‌کند.
-
-توضیح کامل خط به خط: `docs/lesson-06-angular-ui-fa.md`
+توضیح کامل: `docs/lesson-06-angular-ui-fa.md` و برای لاگین `docs/lesson-07-uaa-sso-fa.md`
 
 ## تکنولوژی
 
-Java 21 · Spring Boot 3.4.1 · Spring Cloud 2024.0.0 (Eureka, Gateway) · Maven · RabbitMQ · HashiCorp Vault · Angular · Kubernetes
+Java 21 · Spring Boot 3.4.1 · Spring Cloud 2024.0.0 (Eureka, Gateway) · Spring Authorization Server (OAuth2/OIDC) · Maven · RabbitMQ · HashiCorp Vault · Angular · Kubernetes

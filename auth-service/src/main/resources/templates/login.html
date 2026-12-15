@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fa" dir="rtl" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ورود — UAA</title>
+  <!-- صفحه‌ی لاگین مرکزی (SSO) — تنها صفحه‌ی لاگین کل سیستم، روی خود UAA.
+       استایلش را با داشبورد Angular یکی کردیم تا کاربر حس کند همان سیستم است.
+       فونت وزیرمتن؛ اگر لود نشد، فونت سیستم جای آن می‌نشیند. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Vazirmatn', system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+      background: #f6f7fb;
+      color: #1e293b;
+      line-height: 1.7;
+    }
+    .topbar { background: #312e81; color: #fff; }
+    .topbar-inner { max-width: 900px; margin: 0 auto; padding: 14px 16px; }
+    .topbar h1 { margin: 0; font-size: 20px; }
+    .card {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 1px 3px rgb(15 23 42 / 0.06);
+      max-width: 420px;
+      margin: 48px auto 0;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 18px; color: #312e81; }
+    label { display: block; font-size: 14px; font-weight: 500; margin: 12px 0 4px; color: #475569; }
+    .input {
+      width: 100%;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 15px;
+      font-family: inherit;
+      background: #fff;
+      color: #1e293b;
+    }
+    .input:focus { outline: 2px solid #a5b4fc; border-color: #4f46e5; }
+    .actions { margin-top: 16px; }
+    .btn {
+      background: #4f46e5;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 20px;
+      font-size: 15px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn:hover { background: #4338ca; }
+    .error {
+      background: #fef2f2;
+      color: #b91c1c;
+      border: 1px solid #fecaca;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    .hint {
+      background: #eef2ff;
+      color: #3730a3;
+      border: 1px solid #c7d2fe;
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <h1>داشبورد پیام‌ها</h1>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>ورود</h2>
+      <p>این صفحه‌ی لاگین مرکزی است (UAA) — یک بار اینجا وارد شو، هر سه سرویس تو را می‌شناسند.</p>
+
+      <!-- رمز اشتباه: اسپرینگ با ?error برمی‌گردد؛ عمداً نمی‌گوییم کدام‌یک اشتباه است -->
+      <div class="error" th:if="${param.error}">نام کاربری یا رمز اشتباه است</div>
+      <!-- بعد از خروج مرکزی: اسپرینگ با ?logout برمی‌گردد -->
+      <div class="hint" th:if="${param.logout}">خارج شدی — برای ورود دوباره لاگین کن</div>
+
+      <!-- th:action مهم است: Thymeleaf خودش توکن CSRF را به فرم اضافه می‌کند؛
+           بدون آن اسپرینگ POST لاگین را رد می‌کند (403) -->
+      <form th:action="@{/login}" method="post">
+        <label for="username">نام کاربری</label>
+        <input id="username" class="input" type="text" name="username"
+               autocomplete="username" required autofocus>
+
+        <label for="password">رمز عبور</label>
+        <input id="password" class="input" type="password" name="password"
+               autocomplete="current-password" required>
+
+        <div class="actions">
+          <button class="btn" type="submit">ورود</button>
+        </div>
+      </form>
+
+      <div class="hint">
+        کاربر دمو (فقط برای آموزش): نام کاربری <b>vahid</b> — رمز <b>1234</b>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

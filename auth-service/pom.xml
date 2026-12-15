@@ -9,34 +9,36 @@
         <version>0.0.1-SNAPSHOT</version>
     </parent>
     <artifactId>auth-service</artifactId>
-    <name>auth-service</name>
-    <description>Login service: issues JWT tokens signed with a key read from HashiCorp Vault</description>
+    <name>auth-service (UAA)</name>
+    <description>UAA: central SSO login (Spring Authorization Server, OAuth2 + OpenID Connect); RSA signing key from HashiCorp Vault</description>
 
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
-        <!-- Vault: خواندن کلید امضای JWT از Vault در استارتاپ -->
-        <!-- نسخه از BOM کلود (spring-cloud-vault-dependencies 4.2.0) می‌آید -->
+        <!-- UAA (درس ۷): سرور مجوزدهی استاندارد OAuth2 + OpenID Connect —
+             صفحه لاگین مرکزی (SSO)، endpointهای /oauth2/authorize و /oauth2/token
+             و سند discovery و JWKS همه از همین استارتر می‌آیند؛
+             نسخه‌اش را BOM بوت 3.4.1 مدیریت می‌کند -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-oauth2-authorization-server</artifactId>
+        </dependency>
+        <!-- فرم لاگین و رمز هش‌شده (BCrypt) — قلب Spring Security -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <!-- صفحه لاگین فارسی خودمان (templates/login.html) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-thymeleaf</artifactId>
+        </dependency>
+        <!-- Vault: خواندن کلید خصوصی RSA از Vault در استارتاپ -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-vault-config</artifactId>
-        </dependency>
-        <!-- JJWT: ساختن توکن JWT — نسخه از pom پدر (jjwt.version) می‌آید -->
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-api</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-impl</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-        <dependency>
-            <groupId>io.jsonwebtoken</groupId>
-            <artifactId>jjwt-jackson</artifactId>
-            <scope>runtime</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.cloud</groupId>
