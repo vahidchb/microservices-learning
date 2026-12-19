@@ -4,6 +4,11 @@ server:
 spring:
   application:
     name: api-gateway
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
   # Resource Server (درس ۷): گیت‌وی توکن UAA را چک می‌کند.
   # از روی همین آدرس issuer، سند discovery و کلید عمومی (JWKS) را خودش پیدا می‌کند؛
   # دیگر نه Vault لازم است نه کلید مشترک (درس ۵) — کلید خصوصی فقط در UAA است.
@@ -12,7 +17,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:8084
+          issuer-uri: ${ISSUER_URI:http://localhost:8084}
   cloud:
     gateway:
       # CORS سراسری: مرورگر وقتی Angular روی :4200 با گیت‌وی روی :8080 حرف می‌زند،
@@ -34,39 +39,63 @@ spring:
             allowedHeaders:
               - Authorization
               - Content-Type
+              - Idempotency-Key
             allowCredentials: false
       routes:
-        # مسیر /auth درس ۵ حذف شد: لاگین دیگر از گیت‌وی نمی‌گذرد؛
-        # Angular مستقیم به UAA (:8084) می‌رود، چون آدرس issuer باید ثابت و
-        # مستقیم باشد (مرورگر باید صفحه‌ی لاگین UAA را ببیند) — درس ۷.
-        # هر درخواستی که با /service-1 شروع شود، به سرویس service-1 می‌رسد
-        # lb یعنی Load Balanced: آدرس سرویس از روی Eureka پیدا می‌شود، نه IP ثابت
-        # StripPrefix=1 یعنی /service-1 از اول مسیر حذف می‌شود
-        - id: service-1
-          uri: lb://service-1
+        # لاگین از گیت‌وی نمی‌گذرد: Angular مستقیم به UAA (:8084) می‌رود (درس ۷).
+        # هر مسیر با اسم سرویس شروع می‌شود؛ lb یعنی آدرس از Eureka پیدا شود
+        # و StripPrefix=1 یعنی اسم سرویس از اول مسیر حذف شود.
+        # RequestRateLimiter: سقف درخواست هر کاربر با شمارش در Redis؛
+        # replenish یعنی ۵۰ درخواست در ثانیه شارژ، burst یعنی جهش تا ۱۰۰.
+        # درخواست اضافه جواب 429 می‌گیرد.
+        - id: account-service
+          uri: lb://account-service
           predicates:
-            - Path=/service-1/**
+            - Path=/account/**
           filters:
             - StripPrefix=1
-        # سرویس ۲ هم از همین در وارد می‌شود: /service-2/received → service-2/received
-        - id: service-2
-          uri: lb://service-2
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                key-resolver: "#{@userKeyResolver}"
+        - id: inventory-service
+          uri: lb://inventory-service
           predicates:
-            - Path=/service-2/**
+            - Path=/inventory/**
           filters:
             - StripPrefix=1
-        # سرویس ۳ هم از همین در وارد می‌شود: /service-3/report → service-3/report
-        - id: service-3
-          uri: lb://service-3
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                key-resolver: "#{@userKeyResolver}"
+        - id: order-service
+          uri: lb://order-service
           predicates:
-            - Path=/service-3/**
+            - Path=/order/**
           filters:
             - StripPrefix=1
-
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                key-resolver: "#{@userKeyResolver}"
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/payment/**
+          filters:
+            - StripPrefix=1
+            - name: RequestRateLimiter
+              args:
+                redis-rate-limiter.replenishRate: 50
+                redis-rate-limiter.burstCapacity: 100
+                key-resolver: "#{@userKeyResolver}"
 eureka:
   client:
     service-url:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   # با localhost ثبت شو تا بقیه سرویس‌ها به‌جای آی‌پی خارجی ماشین، به همین لوکال وصل شوند
   instance:
     hostname: localhost

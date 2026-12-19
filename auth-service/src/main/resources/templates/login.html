@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ورود — UAA</title>
+  <title>داشبورد پیام‌ها — ورود</title>
   <!-- صفحه‌ی لاگین مرکزی (SSO) — تنها صفحه‌ی لاگین کل سیستم، روی خود UAA.
        استایلش را با داشبورد Angular یکی کردیم تا کاربر حس کند همان سیستم است.
        فونت وزیرمتن؛ اگر لود نشد، فونت سیستم جای آن می‌نشیند. -->
@@ -67,6 +67,7 @@
       margin-top: 12px;
       font-size: 14px;
     }
+    .foot { color: #94a3b8; font-size: 13px; text-align: center; margin-top: 24px; }
     .hint {
       background: #eef2ff;
       color: #3730a3;
@@ -115,6 +116,10 @@
         کاربر دمو (فقط برای آموزش): نام کاربری <b>vahid</b> — رمز <b>1234</b>
       </div>
     </div>
+    <p class="foot">
+      لاگین مرکزی در UAA (localhost:8084) — درخواست‌های API از گیت‌وی می‌گذرند
+      (localhost:8080) با توکن UAA (درس ۷).
+    </p>
   </main>
 </body>
 </html>

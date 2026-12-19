@@ -1,0 +1,5 @@
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: right; padding: 8px 6px; border-bottom: 1px solid #e2e8f0; }
+th { color: #475569; font-weight: 500; }
+.actions { margin-top: 16px; display: flex; gap: 10px; }
+small { color: #64748b; font-size: 13px; }

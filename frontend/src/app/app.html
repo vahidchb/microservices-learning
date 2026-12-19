@@ -1,6 +1,6 @@
 <header class="topbar">
   <div class="topbar-inner">
-    <h1>داشبورد پیام‌ها</h1>
+    <h1>داشبورد بانکی و فروشگاه</h1>
     @if (auth.loggedIn()) {
       <div class="userbox">
         <span>{{ auth.username() }}</span>
@@ -14,8 +14,7 @@
   @if (auth.isCallback()) {
     <app-callback></app-callback>
   } @else if (auth.loggedIn()) {
-    <app-messages></app-messages>
-    <app-report></app-report>
+    <app-dashboard></app-dashboard>
   } @else {
     <p>در حال رفتن به صفحه‌ی لاگین UAA…</p>
   }

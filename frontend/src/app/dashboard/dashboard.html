@@ -1,0 +1,112 @@
+@if (error) { <div class="error">{{ error }}</div> }
+
+<section class="card">
+  <h2>حساب‌های بانکی</h2>
+  @if (dashboard) {
+    <table>
+      <thead><tr><th>صاحب حساب</th><th>شماره حساب</th><th>موجودی</th></tr></thead>
+      <tbody>
+        @for (a of dashboard.accounts; track a.id) {
+          <tr><td>{{ a.ownerName }}</td><td>{{ a.accountNumber }}</td><td>{{ money(a.balance) }}</td></tr>
+        }
+      </tbody>
+    </table>
+  } @else if (loading) { <p>در حال خواندن…</p> }
+</section>
+
+<section class="card">
+  <h2>کالاها و موجودی انبار</h2>
+  @if (dashboard) {
+    <table>
+      <thead><tr><th>کالا</th><th>قیمت</th><th>موجودی قابل فروش</th><th>رزروشده</th></tr></thead>
+      <tbody>
+        @for (p of dashboard.products; track p.id) {
+          <tr><td>{{ p.name }}</td><td>{{ money(p.price) }}</td>
+              <td>{{ p.availableStock }}</td><td>{{ p.reservedStock }}</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
+
+<section class="card">
+  <h2>ثبت سفارش</h2>
+  @if (dashboard) {
+    <label for="account">حساب پرداخت‌کننده</label>
+    <select id="account" class="input" [(ngModel)]="selectedAccountId" (change)="loadTransactions()">
+      @for (a of dashboard.accounts; track a.id) {
+        <option [ngValue]="a.id">{{ a.ownerName }} — {{ a.accountNumber }} ({{ money(a.balance) }})</option>
+      }
+    </select>
+    <label for="product">کالا</label>
+    <select id="product" class="input" [(ngModel)]="selectedProductId">
+      @for (p of dashboard.products; track p.id) {
+        <option [ngValue]="p.id">{{ p.name }} — {{ money(p.price) }} (موجودی {{ p.availableStock }})</option>
+      }
+    </select>
+    <label for="quantity">تعداد</label>
+    <input id="quantity" class="input" type="number" min="1" [(ngModel)]="quantity">
+    <div class="actions">
+      <button class="btn" type="button" [disabled]="posting" (click)="placeOrder()">
+        {{ posting ? 'در حال ثبت…' : 'ثبت سفارش و پرداخت' }}
+      </button>
+      <button class="btn btn-ghost" type="button" (click)="refresh()">تازه‌سازی</button>
+    </div>
+    <p class="hint">سقف درگاه پرداخت الکی ۹۰۰٬۰۰۰ تومان است؛ سفارش بالاتر از آن ناموفق می‌شود
+      و موجودی رزروشده برمی‌گردد (جبران Saga).</p>
+  }
+</section>
+
+<section class="card">
+  <h2>سفارش‌ها
+    @if (dashboard) {
+      <small>(قطعی: {{ dashboard.confirmedOrders }} — ناموفق: {{ dashboard.failedOrders }})</small>
+    }
+  </h2>
+  @if (dashboard && dashboard.orders.length) {
+    <table>
+      <thead><tr><th>شماره</th><th>کالا</th><th>تعداد</th><th>مبلغ</th><th>وضعیت</th><th>دلیل شکست</th></tr></thead>
+      <tbody>
+        @for (o of dashboard.orders; track o.id) {
+          <tr>
+            <td>{{ o.id }}</td><td>{{ productName(o.productId) }}</td><td>{{ o.quantity }}</td>
+            <td>{{ money(o.totalAmount) }}</td>
+            <td><span [class]="statusClass(o.status)">{{ statusFa(o.status) }}</span></td>
+            <td>{{ o.failureReason || '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  } @else { <p>هنوز سفارشی ثبت نشده است.</p> }
+</section>
+
+<section class="card">
+  <h2>پرداخت‌ها</h2>
+  @if (payments.length) {
+    <table>
+      <thead><tr><th>شماره سفارش</th><th>مبلغ</th><th>وضعیت</th><th>دلیل شکست</th></tr></thead>
+      <tbody>
+        @for (p of payments; track p.id) {
+          <tr><td>{{ p.orderId }}</td><td>{{ money(p.amount) }}</td>
+              <td>{{ p.status }}</td><td>{{ p.failureReason || '—' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  } @else { <p>هنوز پرداختی انجام نشده است.</p> }
+</section>
+
+<section class="card">
+  <h2>تراکنش‌های حساب انتخاب‌شده</h2>
+  @if (transactions.length) {
+    <table>
+      <thead><tr><th>نوع</th><th>مبلغ</th><th>موجودی بعد از تراکنش</th><th>توضیح</th></tr></thead>
+      <tbody>
+        @for (t of transactions; track t.id) {
+          <tr><td>{{ t.type === 'DEBIT' ? 'برداشت' : 'واریز' }}</td>
+              <td>{{ money(t.amount) }}</td><td>{{ money(t.balanceAfter) }}</td>
+              <td>{{ t.description || '—' }}</td></tr>
+        }
+      </tbody>
+    </table>
+  } @else { <p>تراکنشی برای این حساب نیست.</p> }
+</section>

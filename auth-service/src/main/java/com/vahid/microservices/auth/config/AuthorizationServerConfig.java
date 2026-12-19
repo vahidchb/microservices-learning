@@ -102,7 +102,7 @@ public class AuthorizationServerConfig {
     // چون کدش در مرورگر کاربر اجرا می‌شود و راز آنجا لو می‌رود؛
     // به‌جای راز، PKCE اجباری است (requireProofKey) — در درس ۷ توضیحش داده‌ایم.
     @Bean
-    public RegisteredClientRepository registeredClientRepository() {
+    public RegisteredClientRepository registeredClientRepository(PasswordEncoder passwordEncoder) {
         RegisteredClient angularApp = RegisteredClient.withId(UUID.randomUUID().toString())
                 .clientId("angular-app")
                 // بدون راز: احراز هویت کلاینت با PKCE انجام می‌شود، نه client_secret
@@ -133,7 +133,22 @@ public class AuthorizationServerConfig {
                 .build();
 
         // در حافظه نگه می‌داریم — فقط برای آموزش؛ در سیستم واقعی کلاینت‌ها در دیتابیس‌اند
-        return new InMemoryRegisteredClientRepository(angularApp);
+        // کلاینت داخلی سرویس‌ها (درس ۸): payment-service با Client Credentials توکن می‌گیرد
+        // تا وقتی از راه RabbitMQ بیدار می‌شود و توکن کاربر ندارد، بتواند از حساب کم کند.
+        // راز از متغیر محیطی می‌آید؛ در پروداکشن جایش Vault است، نه مقدار پیش‌فرض.
+        RegisteredClient internalService = RegisteredClient.withId(UUID.randomUUID().toString())
+                .clientId("internal-service")
+                .clientSecret(passwordEncoder.encode(
+                        System.getenv().getOrDefault("INTERNAL_CLIENT_SECRET", "internal-secret")))
+                .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                .scope("internal")
+                .tokenSettings(TokenSettings.builder()
+                        .accessTokenTimeToLive(Duration.ofMinutes(10))
+                        .build())
+                .build();
+
+        return new InMemoryRegisteredClientRepository(angularApp, internalService);
     }
 
     // کاربر دمو — فقط برای آموزش! رمز با BCrypt هش شده، نه متن ساده.

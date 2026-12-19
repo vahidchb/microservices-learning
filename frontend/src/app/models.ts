@@ -1,36 +1,25 @@
-// مدل‌های داده — همان قرارداد JSON که سرویس‌ها برمی‌گردانند (درس ۳).
-// اگر سرویس فیلدی اضافه کند، اینجا هم باید اضافه شود؛ وگرنه TypeScript خطا نمی‌دهد
-// ولی مقدار آن فیلد در قالب دیده نمی‌شود.
-
-// پیام — همان Message سرویس ۱ (درس ۱ و ۴)
-export interface Message {
-  id: number;
-  text: string;
-  wordCount: number;
-  charCount: number;
-  createdAt: string;
-  // وضعیت ساگا: CREATED یعنی ساخته شده، PROCESSED یعنی سرویس ۲ پردازشش کرد،
-  // FAILED یعنی پردازش خراب شد و جبران انجام شد.
-  status: 'CREATED' | 'PROCESSED' | 'FAILED';
+// مدل‌های داده — همان قرارداد JSON سرویس‌های بانکی (درس ۸).
+export interface Account { id: number; ownerName: string; accountNumber: string; balance: number; }
+export interface LedgerTransaction {
+  id: number; accountId: number; type: 'DEBIT' | 'CREDIT'; amount: number;
+  balanceAfter: number; description: string; createdAt: string;
 }
-
-// جواب UAA به درخواست توکن (درس ۷) — قرارداد استاندارد OAuth2/OIDC:
-// access_token برای صدا زدن APIها، id_token کارت شناسایی کاربر برای Angular
+export interface Product {
+  id: number; name: string; price: number; availableStock: number; reservedStock: number;
+}
+export interface Order {
+  id: number; accountId: number; productId: number; quantity: number; totalAmount: number;
+  status: 'PENDING' | 'CONFIRMED' | 'FAILED'; failureReason: string | null; createdAt: string;
+}
+export interface Payment {
+  id: number; orderId: number; accountId: number; amount: number;
+  status: 'PENDING' | 'COMPLETED' | 'FAILED'; failureReason: string | null; createdAt: string;
+}
+export interface Dashboard {
+  accounts: Account[]; products: Product[]; orders: Order[];
+  confirmedOrders: number; failedOrders: number;
+}
+// جواب UAA به درخواست توکن (درس ۷) — قرارداد استاندارد OAuth2/OIDC
 export interface TokenResponse {
-  access_token: string;
-  id_token?: string;
-  token_type: string;
-  expires_in: number;
-  scope: string;
-}
-
-// گزارش — همان Report سرویس ۳ (درس ۳ و ۴)
-export interface Report {
-  totalMessages: number;
-  totalWords: number;
-  averageWords: number;
-  processedMessages: number;
-  failedMessages: number;
-  inSync: boolean;
-  messages: Message[];
+  access_token: string; id_token?: string; token_type: string; expires_in: number; scope: string;
 }

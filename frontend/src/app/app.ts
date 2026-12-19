@@ -2,8 +2,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AuthService } from './auth.service';
 import { CallbackComponent } from './callback/callback';
-import { MessagesComponent } from './messages/messages';
-import { ReportComponent } from './report/report';
+import { DashboardComponent } from './dashboard/dashboard';
 
 // کامپوننت ریشه — پوسته‌ی برنامه.
 // دو نما دارد: برگشت از UAA (/callback) و داشبورد.
@@ -12,7 +11,7 @@ import { ReportComponent } from './report/report';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, CallbackComponent, MessagesComponent, ReportComponent],
+  imports: [CommonModule, CallbackComponent, DashboardComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
