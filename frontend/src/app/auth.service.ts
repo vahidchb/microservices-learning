@@ -27,6 +27,10 @@ const STATE_KEY = 'oauth_state';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   // signal یعنی «مقدار زنده»: هر وقت عوض شود، قالب (HTML) خودش تازه می‌شود.
+  // آیا الان روی آدرس برگشت از UAA هستیم؟ (http://localhost:4200/callback)
+  // signal است، نه مقدار ثابت: بعد از گرفتن توکن، کامپوننت callback آن را
+  // false می‌کند تا داشبورد بدون رفرش دستی نشان داده شود.
+  readonly isCallback = signal<boolean>(window.location.pathname === '/callback');
   readonly loggedIn = signal<boolean>(!!sessionStorage.getItem(ACCESS_TOKEN_KEY));
   readonly username = signal<string | null>(sessionStorage.getItem(USER_KEY));
   // پیامی که وقتی نشست تمام می‌شود (401) روی صفحه‌ی ورود نشان داده می‌شود.

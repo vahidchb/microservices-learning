@@ -17,8 +17,7 @@ import { ReportComponent } from './report/report';
   styleUrl: './app.css',
 })
 export class App {
-  // آیا الان روی آدرس برگشت از UAA هستیم؟ (http://localhost:4200/callback)
-  readonly isCallback = window.location.pathname === '/callback';
-
+  // وضعیت برگشت از UAA در AuthService است (auth.isCallback) تا کامپوننت
+  // callback بعد از گرفتن توکن بتواند آن را false کند.
   constructor(public auth: AuthService) {}
 }

@@ -33,8 +33,12 @@ export class CallbackComponent implements OnInit {
     try {
       // تبدیل کد به توکن (با PKCE) — جزئیات در AuthService
       await this.auth.handleCallback(code, state);
-      // کد یک‌بارمصرف از نوار آدرس پاک شود و داشبورد نشان داده شود
+      // کد یک‌بارمصرف از نوار آدرس پاک شود و داشبورد نشان داده شود.
+      // replaceState فقط آدرس را عوض می‌کند و صفحه را دوباره نمی‌سازد؛
+      // برای همین isCallback را هم false می‌کنیم تا قالب از صفحه‌ی
+      // «در حال ورود…» به داشبورد برود و رفرش دستی لازم نباشد.
       window.history.replaceState({}, '', '/');
+      this.auth.isCallback.set(false);
     } catch {
       this.error = 'گرفتن توکن از UAA نشد — مطمئن شو UAA بالا است و دوباره تلاش کن';
     }

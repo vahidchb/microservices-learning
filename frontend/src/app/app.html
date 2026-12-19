@@ -11,7 +11,7 @@
 </header>
 
 <main class="container">
-  @if (isCallback) {
+  @if (auth.isCallback()) {
     <app-callback></app-callback>
   } @else if (auth.loggedIn()) {
     <app-messages></app-messages>
