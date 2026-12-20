@@ -6,4 +6,5 @@ import java.util.Optional;
 public interface OrderRepository extends JpaRepository<Order, Long> {
     Optional<Order> findByIdempotencyKey(String idempotencyKey);
     List<Order> findAllByOrderByIdDesc();
+    List<Order> findByUsernameOrderByIdDesc(String username);
 }

@@ -10,7 +10,7 @@ public class OutboxEvent {
     @Column(unique = true, nullable = false) private String eventId;
     private String routingKey;
     private Long orderId;
-    private Long accountId;
+    private String username;
     private Long productId;
     private int quantity;
     private long totalAmount;
@@ -18,16 +18,16 @@ public class OutboxEvent {
     private boolean sent;
     private LocalDateTime createdAt = LocalDateTime.now();
     protected OutboxEvent() {}
-    public OutboxEvent(String eventId, String routingKey, Long orderId, Long accountId,
+    public OutboxEvent(String eventId, String routingKey, Long orderId, String username,
                        Long productId, int quantity, long totalAmount, String reason) {
         this.eventId = eventId; this.routingKey = routingKey; this.orderId = orderId;
-        this.accountId = accountId; this.productId = productId; this.quantity = quantity;
+        this.username = username; this.productId = productId; this.quantity = quantity;
         this.totalAmount = totalAmount; this.reason = reason;
     }
     public String getEventId() { return eventId; }
     public String getRoutingKey() { return routingKey; }
     public Long getOrderId() { return orderId; }
-    public Long getAccountId() { return accountId; }
+    public String getUsername() { return username; }
     public Long getProductId() { return productId; }
     public int getQuantity() { return quantity; }
     public long getTotalAmount() { return totalAmount; }

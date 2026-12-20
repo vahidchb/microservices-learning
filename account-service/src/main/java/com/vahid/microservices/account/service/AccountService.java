@@ -16,6 +16,16 @@ public class AccountService {
         this.accounts = accounts; this.ledger = ledger;
     }
     public List<Account> list() { return accounts.findAll(); }
+    public List<Account> listByUsername(String username) {
+        return accounts.findByUsernameOrderByDefaultAccountDescIdAsc(username);
+    }
+    // حل حساب پیش‌فرض: انتخاب حساب کار مرحله‌ی پرداخت است، نه سفارش.
+    // payment-service با نام کاربری صاحب سفارش این را صدا می‌زند.
+    public Account defaultAccount(String username) {
+        return accounts.findByUsernameAndDefaultAccountTrue(username).orElseThrow(() ->
+            new ResponseStatusException(HttpStatus.NOT_FOUND,
+                "حساب پیش‌فرض برای کاربر پیدا نشد: " + username));
+    }
     public Account get(Long id) {
         return accounts.findById(id).orElseThrow(() ->
             new ResponseStatusException(HttpStatus.NOT_FOUND, "حساب پیدا نشد: " + id));

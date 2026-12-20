@@ -27,7 +27,8 @@ public class DownstreamClient {
         this.rest = RestClient.builder().requestFactory(factory).build();
     }
     public record ProductView(Long id, String name, long price, int availableStock, int reservedStock) {}
-    public record AccountView(Long id, String ownerName, String accountNumber, long balance) {}
+    public record AccountView(Long id, String username, String ownerName, String accountNumber,
+                              long balance, boolean defaultAccount) {}
     private String baseUrl(String serviceId) {
         var instances = discovery.getInstances(serviceId);
         if (instances == null || instances.isEmpty())
@@ -63,11 +64,13 @@ public class DownstreamClient {
     @CircuitBreaker(name = "downstream", fallbackMethod = "accountsFallback")
     @Retry(name = "downstream")
     @Bulkhead(name = "downstream")
-    public List<AccountView> getAccounts(String token) {
-        AccountView[] arr = get("account-service", "/accounts", AccountView[].class, token);
+    // فقط حساب‌های کاربر لاگین‌کرده، نه همه‌ی حساب‌ها.
+    public List<AccountView> getAccounts(String token, String username) {
+        AccountView[] arr = get("account-service", "/accounts/by-username/" + username,
+            AccountView[].class, token);
         return arr == null ? List.of() : List.of(arr);
     }
-    public List<AccountView> accountsFallback(String token, Throwable ex) { return List.of(); }
+    public List<AccountView> accountsFallback(String token, String username, Throwable ex) { return List.of(); }
     @CircuitBreaker(name = "downstream", fallbackMethod = "productsFallback")
     @Retry(name = "downstream")
     @Bulkhead(name = "downstream")

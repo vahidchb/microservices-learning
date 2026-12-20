@@ -18,7 +18,7 @@ public class OutboxRelay {
     public void relay() {
         for (var e : outbox.findTop50BySentFalseOrderByIdAsc()) {
             rabbit.convertAndSend(RabbitConfig.EXCHANGE, e.getRoutingKey(),
-                new BankEvent(e.getEventId(), e.getOrderId(), e.getAccountId(), e.getProductId(),
+                new BankEvent(e.getEventId(), e.getOrderId(), e.getUsername(), e.getProductId(),
                     e.getQuantity(), e.getTotalAmount(), e.getReason()));
             e.markSent();
         }

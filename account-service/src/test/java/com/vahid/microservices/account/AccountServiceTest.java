@@ -21,7 +21,7 @@ class AccountServiceTest {
     @Test
     void debitWithInsufficientBalanceFails() {
         when(ledger.findByIdempotencyKey("k1")).thenReturn(Optional.empty());
-        when(accounts.findByIdForUpdate(1L)).thenReturn(Optional.of(new Account("وحید", "IR-1", 100)));
+        when(accounts.findByIdForUpdate(1L)).thenReturn(Optional.of(new Account("vahid", "وحید", "IR-1", 100, true)));
         var ex = assertThrows(ResponseStatusException.class,
             () -> service.debit(1L, 200, "k1", "test"));
         assertEquals(422, ex.getStatusCode().value());
@@ -35,5 +35,22 @@ class AccountServiceTest {
         var result = service.debit(1L, 50, "k2", "test");
         assertSame(existing, result);
         verify(accounts, never()).findByIdForUpdate(any());
+    }
+
+    @Test
+    void defaultAccountIsResolvedByUsername() {
+        var main = new Account("vahid", "وحید", "IR-1001", 5000000, true);
+        when(accounts.findByUsernameAndDefaultAccountTrue("vahid")).thenReturn(Optional.of(main));
+        var result = service.defaultAccount("vahid");
+        assertSame(main, result);
+        assertTrue(result.isDefaultAccount());
+    }
+
+    @Test
+    void userWithoutDefaultAccountGets404() {
+        when(accounts.findByUsernameAndDefaultAccountTrue("nobody")).thenReturn(Optional.empty());
+        var ex = assertThrows(ResponseStatusException.class,
+            () -> service.defaultAccount("nobody"));
+        assertEquals(404, ex.getStatusCode().value());
     }
 }

@@ -151,15 +151,25 @@ public class AuthorizationServerConfig {
         return new InMemoryRegisteredClientRepository(angularApp, internalService);
     }
 
-    // کاربر دمو — فقط برای آموزش! رمز با BCrypt هش شده، نه متن ساده.
+    // کاربران دمو — فقط برای آموزش! رمز با BCrypt هش شده، نه متن ساده.
+    // هر کاربر در account-service چند حساب دارد و یکی از آن‌ها پیش‌فرض است؛
+    // نام کاربری همین‌جا (sub توکن) صاحب سفارش و حساب‌هاست.
     // در سیستم واقعی کاربرها از دیتابیس/سرویس کاربر می‌آیند و اینجا فقط خوانده می‌شوند.
     @Bean
     public UserDetailsService userDetailsService(PasswordEncoder passwordEncoder) {
-        UserDetails user = User.withUsername("vahid")
+        UserDetails vahid = User.withUsername("vahid")
                 .password(passwordEncoder.encode("1234"))
                 .roles("USER")
                 .build();
-        return new InMemoryUserDetailsManager(user);
+        UserDetails sara = User.withUsername("sara")
+                .password(passwordEncoder.encode("1234"))
+                .roles("USER")
+                .build();
+        UserDetails ali = User.withUsername("ali")
+                .password(passwordEncoder.encode("1234"))
+                .roles("USER")
+                .build();
+        return new InMemoryUserDetailsManager(vahid, sara, ali);
     }
 
     // BCrypt: الگوریتم استاندارد هش رمز — هر بار خروجی متفاوتی می‌دهد (salt دارد)

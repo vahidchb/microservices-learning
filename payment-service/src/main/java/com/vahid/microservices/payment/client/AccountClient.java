@@ -33,6 +33,9 @@ public class AccountClient {
         this.rest = RestClient.builder().requestFactory(factory).build();
     }
     public static class InsufficientBalance extends RuntimeException {}
+    public static class NoDefaultAccount extends RuntimeException {}
+    public record AccountView(Long id, String username, String ownerName, String accountNumber,
+                              long balance, boolean defaultAccount) {}
     // توکن داخلی از UAA؛ تا یک دقیقه مانده به انقضا از کش حافظه خوانده می‌شود.
     private String internalToken() {
         long now = System.currentTimeMillis();
@@ -52,14 +55,35 @@ public class AccountClient {
             return cachedToken;
         }
     }
+    private String accountBaseUrl() {
+        var instances = discovery.getInstances("account-service");
+        if (instances == null || instances.isEmpty())
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "account-service در Eureka نیست");
+        return instances.get(0).getUri().toString();
+    }
+    // حل حساب پیش‌فرض صاحب سفارش از account-service؛ انتخاب حساب کار این مرحله است،
+    // نه سفارش. رویداد فقط username را آورده است.
+    @CircuitBreaker(name = "downstream")
+    @Retry(name = "downstream")
+    @Bulkhead(name = "downstream")
+    public Long getDefaultAccountId(String username) {
+        try {
+            AccountView account = rest.get()
+                .uri(accountBaseUrl() + "/accounts/by-username/" + username + "/default")
+                .header("Authorization", "Bearer " + internalToken())
+                .retrieve().body(AccountView.class);
+            if (account == null) throw new NoDefaultAccount();
+            return account.id();
+        } catch (RestClientResponseException ex) {
+            if (ex.getStatusCode().value() == 404) throw new NoDefaultAccount();
+            throw ex;
+        }
+    }
     @CircuitBreaker(name = "downstream")
     @Retry(name = "downstream")
     @Bulkhead(name = "downstream")
     public void debit(Long accountId, long amount, String idempotencyKey, String description) {
-        var instances = discovery.getInstances("account-service");
-        if (instances == null || instances.isEmpty())
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "account-service در Eureka نیست");
-        String url = instances.get(0).getUri() + "/accounts/" + accountId + "/debit";
+        String url = accountBaseUrl() + "/accounts/" + accountId + "/debit";
         try {
             rest.post().uri(url)
                 .header("Authorization", "Bearer " + internalToken())

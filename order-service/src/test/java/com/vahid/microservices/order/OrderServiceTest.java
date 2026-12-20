@@ -25,9 +25,9 @@ class OrderServiceTest {
 
     @Test
     void placeOrderReplayReturnsExistingOrder() {
-        var existing = new Order(1L, 2L, 1, 25000, "key-1");
+        var existing = new Order("vahid", 2L, 1, 25000, "key-1");
         when(orders.findByIdempotencyKey("key-1")).thenReturn(Optional.of(existing));
-        assertSame(existing, service.placeOrder(1L, 2L, 1, "key-1"));
+        assertSame(existing, service.placeOrder("vahid", 2L, 1, "key-1"));
         verify(downstream, never()).getProduct(any());
         verify(outbox, never()).save(any());
     }
@@ -39,8 +39,11 @@ class OrderServiceTest {
         when(downstream.getProduct(2L)).thenReturn(
             new DownstreamClient.ProductView(2L, "ماوس", 25000, 50, 0));
         when(orders.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
-        Order order = service.placeOrder(1L, 2L, 2, "key-2");
+        Order order = service.placeOrder("vahid", 2L, 2, "key-2");
         org.junit.jupiter.api.Assertions.assertEquals(50000, order.getTotalAmount());
-        verify(outbox).save(any());
+        org.junit.jupiter.api.Assertions.assertEquals("vahid", order.getUsername());
+        // رویداد order.created فقط صاحب سفارش را دارد، نه شماره حساب.
+        verify(outbox).save(argThat(e -> "vahid".equals(e.getUsername())
+            && "order.created".equals(e.getRoutingKey())));
     }
 }

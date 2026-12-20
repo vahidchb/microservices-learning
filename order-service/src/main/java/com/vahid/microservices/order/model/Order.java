@@ -1,13 +1,15 @@
 package com.vahid.microservices.order.model;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
-// سفارش. وضعیت Saga: PENDING یعنی در جریان، CONFIRMED یعنی پرداخت و موجودی قطعی شد،
+// سفارش. فقط کالا و تعداد و مبلغ و صاحب سفارش (username از JWT) را نگه می‌دارد؛
+// شماره حساب در سفارش نیست، چون انتخاب حساب کار مرحله‌ی پرداخت است.
+// وضعیت Saga: PENDING یعنی در جریان، CONFIRMED یعنی پرداخت و موجودی قطعی شد،
 // FAILED یعنی یک قدم شکست خورد و جبران انجام شد.
 // idempotencyKey یکتا است: ثبت دوباره‌ی همان سفارش، سفارش دوم نمی‌سازد.
 @Entity @Table(name = "orders")
 public class Order {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
-    private Long accountId;
+    private String username;
     private Long productId;
     private int quantity;
     private long totalAmount;
@@ -17,12 +19,12 @@ public class Order {
     private LocalDateTime createdAt = LocalDateTime.now();
     @Version private long version;
     protected Order() {}
-    public Order(Long accountId, Long productId, int quantity, long totalAmount, String idempotencyKey) {
-        this.accountId = accountId; this.productId = productId; this.quantity = quantity;
+    public Order(String username, Long productId, int quantity, long totalAmount, String idempotencyKey) {
+        this.username = username; this.productId = productId; this.quantity = quantity;
         this.totalAmount = totalAmount; this.idempotencyKey = idempotencyKey; this.status = "PENDING";
     }
     public Long getId() { return id; }
-    public Long getAccountId() { return accountId; }
+    public String getUsername() { return username; }
     public Long getProductId() { return productId; }
     public int getQuantity() { return quantity; }
     public long getTotalAmount() { return totalAmount; }

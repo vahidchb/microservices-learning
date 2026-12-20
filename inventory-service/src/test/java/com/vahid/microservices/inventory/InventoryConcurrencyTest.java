@@ -52,7 +52,7 @@ class InventoryConcurrencyTest {
             futures.add(pool.submit(() -> {
                 start.await();
                 boolean ok = service.reserve(new BankEvent(UUID.randomUUID().toString(),
-                    orderId, 1L, productId, 1, 300000, null));
+                    orderId, "vahid", productId, 1, 300000, null));
                 if (ok) reserved.incrementAndGet();
                 return null;
             }));

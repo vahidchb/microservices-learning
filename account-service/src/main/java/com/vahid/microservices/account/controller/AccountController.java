@@ -11,6 +11,16 @@ public class AccountController {
     private final AccountService service;
     public AccountController(AccountService service) { this.service = service; }
     @GetMapping public List<Account> list() { return service.list(); }
+    // حساب‌های یک کاربر (داشبورد کاربر لاگین‌کرده)؛ پیش‌فرض اول است.
+    @GetMapping("/by-username/{username}")
+    public List<Account> byUsername(@PathVariable String username) {
+        return service.listByUsername(username);
+    }
+    // حساب پیش‌فرض کاربر؛ payment-service هنگام پرداخت این را می‌گیرد.
+    @GetMapping("/by-username/{username}/default")
+    public Account defaultAccount(@PathVariable String username) {
+        return service.defaultAccount(username);
+    }
     @GetMapping("/{id}") public Account get(@PathVariable Long id) { return service.get(id); }
     @GetMapping("/{id}/transactions") public List<LedgerTransaction> transactions(@PathVariable Long id) {
         return service.transactions(id);

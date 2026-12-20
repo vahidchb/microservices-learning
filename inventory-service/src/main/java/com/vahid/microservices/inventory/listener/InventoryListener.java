@@ -16,7 +16,7 @@ public class InventoryListener {
     @RabbitListener(queues = "inventory.order-created")
     public void onOrderCreated(BankEvent event) {
         boolean ok = service.reserve(event);
-        var next = new BankEvent(UUID.randomUUID().toString(), event.orderId(), event.accountId(),
+        var next = new BankEvent(UUID.randomUUID().toString(), event.orderId(), event.username(),
             event.productId(), event.quantity(), event.totalAmount(),
             ok ? null : "موجودی کافی نیست");
         rabbit.convertAndSend(RabbitConfig.EXCHANGE,

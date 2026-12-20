@@ -39,7 +39,8 @@ export class DashboardComponent implements OnInit {
         this.dashboard = d;
         this.loading = false;
         if (d.accounts.length && !d.accounts.some(a => a.id === this.selectedAccountId)) {
-          this.selectedAccountId = d.accounts[0].id;
+          // برای دیدن تراکنش‌ها اول حساب پیش‌فرض انتخاب می‌شود.
+          this.selectedAccountId = (d.accounts.find(a => a.defaultAccount) ?? d.accounts[0]).id;
         }
         if (d.products.length && !d.products.some(p => p.id === this.selectedProductId)) {
           this.selectedProductId = d.products[0].id;
@@ -65,7 +66,7 @@ export class DashboardComponent implements OnInit {
     if (this.posting) return;
     this.posting = true;
     this.error = '';
-    this.api.placeOrder(this.selectedAccountId, this.selectedProductId,
+    this.api.placeOrder(this.selectedProductId,
         this.quantity, this.idempotencyKey).subscribe({
       next: () => {
         this.posting = false;

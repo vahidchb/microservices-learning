@@ -26,25 +26,26 @@ public class OrderService {
         this.orders = orders; this.outbox = outbox; this.processed = processed; this.downstream = downstream;
         this.tx = new org.springframework.transaction.support.TransactionTemplate(txManager);
     }
-    public List<Order> list() { return orders.findAllByOrderByIdDesc(); }
-    // ثبت سفارش: قیمت از انبار خوانده می‌شود، سفارش و رویداد order.created
+    public List<Order> list(String username) { return orders.findByUsernameOrderByIdDesc(username); }
+    // ثبت سفارش: صاحب سفارش از JWT می‌آید، نه از بدنه‌ی درخواست؛ شماره حساب اصلاً در سفارش نیست.
+    // قیمت از انبار خوانده می‌شود، سفارش و رویداد order.created
     // در یک تراکنش ذخیره می‌شوند (Outbox). Idempotency-Key تکراری همان سفارش قبلی را برمی‌گرداند.
     // تماس REST قیمت بیرون از تراکنش دیتابیس است؛ تراکنش فقط ذخیره‌ی سفارش و Outbox است.
-    public Order placeOrder(Long accountId, Long productId, int quantity, String idempotencyKey) {
+    public Order placeOrder(String username, Long productId, int quantity, String idempotencyKey) {
         var existing = orders.findByIdempotencyKey(idempotencyKey);
         if (existing.isPresent()) return existing.get();
         var product = downstream.getProduct(productId);
         long total = product.price() * quantity;
-        return createOrder(accountId, productId, quantity, total, idempotencyKey);
+        return createOrder(username, productId, quantity, total, idempotencyKey);
     }
-    public Order createOrder(Long accountId, Long productId, int quantity, long total, String idempotencyKey) {
+    public Order createOrder(String username, Long productId, int quantity, long total, String idempotencyKey) {
         // TransactionTemplate چون صدا زدن متد @Transactional از داخل همان کلاس از پروکسی رد نمی‌شود.
         return tx.execute(status -> {
             var existing = orders.findByIdempotencyKey(idempotencyKey);
             if (existing.isPresent()) return existing.get();
-            Order order = orders.save(new Order(accountId, productId, quantity, total, idempotencyKey));
+            Order order = orders.save(new Order(username, productId, quantity, total, idempotencyKey));
             outbox.save(new OutboxEvent(UUID.randomUUID().toString(), RabbitConfig.ORDER_CREATED,
-                order.getId(), accountId, productId, quantity, total, null));
+                order.getId(), username, productId, quantity, total, null));
             return order;
         });
     }
@@ -65,12 +66,13 @@ public class OrderService {
     public record Dashboard(List<DownstreamClient.AccountView> accounts,
                             List<DownstreamClient.ProductView> products,
                             List<Order> orders, long confirmedOrders, long failedOrders) {}
-    // گزارش داشبورد: حساب‌ها و کالاها موازی خوانده می‌شوند (CompletableFuture روی Virtual Threadها).
-    public Dashboard dashboard() {
+    // گزارش داشبورد کاربر لاگین‌کرده: حساب‌های خودش و کالاها موازی خوانده می‌شوند
+    // (CompletableFuture روی Virtual Threadها) و سفارش‌ها فقط سفارش‌های خودش‌اند.
+    public Dashboard dashboard(String username) {
         String token = downstream.currentToken();
-        var accountsF = CompletableFuture.supplyAsync(() -> downstream.getAccounts(token));
+        var accountsF = CompletableFuture.supplyAsync(() -> downstream.getAccounts(token, username));
         var productsF = CompletableFuture.supplyAsync(() -> downstream.getProducts(token));
-        List<Order> all = list();
+        List<Order> all = list(username);
         long confirmed = all.stream().filter(o -> "CONFIRMED".equals(o.getStatus())).count();
         long failed = all.stream().filter(o -> "FAILED".equals(o.getStatus())).count();
         return new Dashboard(accountsF.join(), productsF.join(), all, confirmed, failed);

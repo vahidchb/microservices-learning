@@ -24,9 +24,11 @@ export class ApiService {
   }
   // ثبت سفارش با Idempotency-Key: اگر کاربر دوبار کلیک کند یا درخواست تکرار شود،
   // همان کلید فرستاده می‌شود و سفارش دوم ساخته نمی‌شود.
-  placeOrder(accountId: number, productId: number, quantity: number, idempotencyKey: string) {
+  // فقط کالا و تعداد فرستاده می‌شود؛ صاحب سفارش از توکن خوانده می‌شود و
+  // پرداخت از حساب پیش‌فرض او انجام می‌شود.
+  placeOrder(productId: number, quantity: number, idempotencyKey: string) {
     const headers = new HttpHeaders({ 'Idempotency-Key': idempotencyKey });
     return this.http.post<Order>(`${API_BASE}/order/orders`,
-      { accountId, productId, quantity }, { headers });
+      { productId, quantity }, { headers });
   }
 }

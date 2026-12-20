@@ -31,6 +31,8 @@ public class PaymentService {
     }
     public List<Payment> list() { return payments.findAllByOrderByIdDesc(); }
     // قدم پرداخت Saga: موجودی رزرو شده، حالا پول کم می‌شود.
+    // شماره حساب در رویداد نیست؛ payment حساب پیش‌فرض صاحب سفارش (username) را
+    // از account-service می‌گیرد و از همان کم می‌کند.
     // درگاه الکی: مبلغ بالاتر از سقف درگاه (پیش‌فرض 900000) رد می‌شود تا مسیر شکست دیده شود.
     // نتیجه با Outbox منتشر می‌شود: payment.completed یا payment.failed.
     // سه فاز: ثبت پرداخت (تراکنش) -> کم‌کردن پول با REST (بیرون تراکنش) ->
@@ -40,32 +42,38 @@ public class PaymentService {
             if (processed.existsById(event.eventId())) return true;
             processed.save(new ProcessedEvent(event.eventId()));
             if (payments.findByOrderId(event.orderId()).isPresent()) return true;
-            payments.save(new Payment(event.orderId(), event.accountId(),
+            payments.save(new Payment(event.orderId(), event.username(),
                 event.totalAmount(), "payment-" + event.orderId()));
             return false;
         });
         if (Boolean.TRUE.equals(alreadyDone)) return;
         String failure = null;
+        Long resolvedAccountId = null;
         if (event.totalAmount() > gatewayLimit) {
             failure = "مبلغ از سقف درگاه پرداخت بیشتر است";
         } else {
             try {
-                accountClient.debit(event.accountId(), event.totalAmount(),
+                resolvedAccountId = accountClient.getDefaultAccountId(event.username());
+                accountClient.debit(resolvedAccountId, event.totalAmount(),
                     "payment-" + event.orderId(), "پرداخت سفارش " + event.orderId());
+            } catch (AccountClient.NoDefaultAccount ex) {
+                failure = "حساب پیش‌فرض برای صاحب سفارش پیدا نشد";
             } catch (AccountClient.InsufficientBalance ex) {
                 failure = "موجودی حساب کافی نیست";
             }
         }
         String result = failure;
+        Long accountId = resolvedAccountId;
         tx.executeWithoutResult(status -> {
             boolean ok = result == null;
             payments.findByOrderId(event.orderId()).ifPresent(payment -> {
+                payment.setAccountId(accountId);
                 payment.setStatus(ok ? "COMPLETED" : "FAILED");
                 payment.setFailureReason(result);
             });
             outbox.save(new OutboxEvent(UUID.randomUUID().toString(),
                 ok ? RabbitConfig.PAYMENT_COMPLETED : RabbitConfig.PAYMENT_FAILED,
-                event.orderId(), event.accountId(), event.productId(), event.quantity(),
+                event.orderId(), event.username(), event.productId(), event.quantity(),
                 event.totalAmount(), result));
         });
     }
